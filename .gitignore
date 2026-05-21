@@ -1,0 +1,52 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual environments
+.venv/
+venv/
+ENV/
+env/
+
+# Editor directories and files
+.vscode/
+.idea/
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+
+# Logs and databases
+*.log
+logs/
+*.sqlite3
+*.db
+
+# Pytest
+.pytest_cache/
+
+# Package distributions
+*.egg
+*.egg-info/
+dist/
+build/
+.eggs/
+
+# Installers and archives
+*.zip
+*.tar.gz
+*.whl
+
+# Model files and cache
+*.pt
+*.pth
+*.partial
+
+# Environment variables
+.env
+.env.*
+
+# OS files
+.DS_Store
+Thumbs.db
