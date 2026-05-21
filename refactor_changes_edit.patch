@@ -1,0 +1,104 @@
+diff --git a/app/api/routes.py b/app/api/routes.py
+index 0000000..1111111 100644
+--- a/app/api/routes.py
++++ b/app/api/routes.py
+@@ -1,4 +1,4 @@
+-from typing import Any
+-
+-import numpy as np
+-from flask import Blueprint, jsonify, request, url_for
++from typing import Any
++
++from flask import Blueprint, jsonify, request, url_for
+@@ -13,5 +13,7 @@
+ from app.services.dashboard_service import (
+     dashboard_metrics,
+     recent_activity,
+     recent_logs,
++    serialize_activity,
++    serialize_log,
+ )
+@@ -30,1 +30,0 @@
+-proctor_engine = ProctoringEngine()
+@@ -158,16 +158,12 @@
+     if not user:
+         return jsonify({"error": "authentication required"}), 401
+     return jsonify(
+         {
+             "metrics": dashboard_metrics(),
+-            "logs": [_serialize_log(item) for item in recent_logs(20)],
+-            "activity": [_serialize_activity(item) for item in recent_activity(20)],
++            "logs": [serialize_log(item) for item in recent_logs(20)],
++            "activity": [serialize_activity(item) for item in recent_activity(20)],
+         }
+     )
+-
+-def _serialize_log(log: CheatingLog) -> dict:
+-    return {
+-        "id": log.id,
+-        "event_type": log.event_type,
+-        "severity": log.severity,
+-        "confidence": log.confidence,
+-        "message": log.message,
+-        "timestamp": log.timestamp,
+-        "full_name": log.user.full_name if log.user else "",
+-        "exam_id": log.exam_id,
+-    }
+-
+-
+-def _serialize_activity(item: ActivityLog) -> dict:
+-    return {
+-        "id": item.id,
+-        "activity": item.activity,
+-        "timestamp": item.timestamp,
+-        "full_name": item.user.full_name if item.user else "",
+-        "exam_id": item.exam_id,
+-    }
+diff --git a/app/services/dashboard_service.py b/app/services/dashboard_service.py
+index 0000000..2222222 100644
+--- a/app/services/dashboard_service.py
++++ b/app/services/dashboard_service.py
+@@ -88,0 +92,14 @@
++
++def serialize_log(log: CheatingLog) -> dict:
++    return {
++        "id": log.id,
++        "event_type": log.event_type,
++        "severity": log.severity,
++        "confidence": log.confidence,
++        "message": log.message,
++        "timestamp": log.timestamp,
++        "full_name": log.user.full_name if log.user else "",
++        "exam_id": log.exam_id,
++    }
++
++
++def serialize_activity(item: ActivityLog) -> dict:
++    return {
++        "id": item.id,
++        "activity": item.activity,
++        "timestamp": item.timestamp,
++        "full_name": item.user.full_name if item.user else "",
++        "exam_id": item.exam_id,
++    }
+diff --git a/app/admin/routes.py b/app/admin/routes.py
+index 0000000..3333333 100644
+--- a/app/admin/routes.py
++++ b/app/admin/routes.py
+@@ -6,2 +6,1 @@
+-from app.models import ActivityLog, CheatingLog
+ from app.services.audit_service import log_activity
+diff --git a/app/student/routes.py b/app/student/routes.py
+index 0000000..4444444 100644
+--- a/app/student/routes.py
++++ b/app/student/routes.py
+@@ -6,2 +6,1 @@
+-from app.models import CheatingLog, utc_now
+ from app.services.audit_service import log_activity
+diff --git a/app/auth/routes.py b/app/auth/routes.py
+index 0000000..5555555 100644
+--- a/app/auth/routes.py
++++ b/app/auth/routes.py
+@@ -14,2 +14,1 @@
+-from app.models import utc_now
+ from app.services.user_service import (

@@ -1,0 +1,16 @@
+Commit summary:
+
+- Refactor backend route/service separation.
+- Moved dashboard serialization logic from `app/api/routes.py` into `app/services/dashboard_service.py`.
+- Cleaned API route `dashboard_stats` to use `serialize_log()` and `serialize_activity()`.
+- Removed unused imports from `app/admin/routes.py`, `app/student/routes.py`, and `app/auth/routes.py`.
+- Created edit-style patch file `refactor_changes_edit.patch` and archive `refactor_changes_edit.zip` for applying changes externally.
+
+Files changed:
+- app/api/routes.py
+- app/services/dashboard_service.py
+- app/admin/routes.py
+- app/student/routes.py
+- app/auth/routes.py
+
+Note: Git is unavailable in this environment, so the commit could not be created here.  Apply the patch or initialize git locally to commit.
