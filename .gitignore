@@ -50,6 +50,10 @@ app/static/uploads/
 
 # Patch and archive artifacts
 patches/
+COMMIT_COMMANDS.txt
+REFACTOR_SUMMARY.md
+refactor_changes.patch
+refactor_changes_edit.patch
 
 # Environment variables
 .env
