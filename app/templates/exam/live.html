@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}Live Exam | Smart Exam Proctor{% endblock %}
+{% block body_class %}exam-body{% endblock %}
+
+{% block content %}
+<main class="exam-shell">
+    <section class="exam-workspace">
+        <header class="exam-topbar">
+            <div><p class="eyebrow">Live proctored exam</p><h1>{{ exam.title }}</h1></div>
+            <div class="exam-status">
+                <span class="timer-badge" id="timerBadge">--:--</span>
+                <span class="risk-badge" id="riskBadge">Risk 0%</span>
+                <button class="btn btn-ghost btn-sm" id="fullscreenBtn" type="button" title="Enter fullscreen"><i class="bi bi-fullscreen"></i></button>
+            </div>
+        </header>
+        <div class="question-surface">
+            <div class="question-header"><span id="questionCounter">Question 1</span><div class="question-dots" id="questionDots"></div></div>
+            <h2 id="questionText"></h2>
+            <div class="option-list" id="optionList"></div>
+            <div class="question-actions">
+                <button class="btn btn-ghost" id="prevQuestion" type="button"><i class="bi bi-arrow-left"></i> Previous</button>
+                <button class="btn btn-ghost" id="nextQuestion" type="button">Next <i class="bi bi-arrow-right"></i></button>
+                <button class="btn btn-success" id="submitExam" type="button"><i class="bi bi-check2-circle"></i> Submit</button>
+            </div>
+        </div>
+    </section>
+
+    <aside class="proctor-panel">
+        <div class="webcam-box">
+            <video id="webcamVideo" autoplay playsinline muted></video>
+            <canvas id="captureCanvas" class="d-none"></canvas>
+            <div class="webcam-overlay" id="webcamOverlay"><span>Initializing camera</span></div>
+        </div>
+        <div class="panel-block compact">
+            <div class="section-title"><h2>AI Signals</h2><span id="detectorStatus">Starting</span></div>
+            <div class="signal-grid">
+                <div><span>Face</span><strong id="faceSignal">--</strong></div>
+                <div><span>Head</span><strong id="headSignal">--</strong></div>
+                <div><span>Eyes</span><strong id="eyeSignal">--</strong></div>
+                <div><span>Audio</span><strong id="audioSignal">--</strong></div>
+                <div><span>Objects</span><strong id="objectSignal">0</strong></div>
+                <div><span>Identity</span><strong id="identitySignal">--</strong></div>
+            </div>
+        </div>
+        <div class="panel-block compact">
+            <div class="section-title"><h2>Live Warnings</h2><span id="warningCount">0 events</span></div>
+            <div class="log-list small" id="examWarningList"><p class="empty-state">No suspicious activity detected.</p></div>
+        </div>
+    </aside>
+</main>
+{% endblock %}
+
+{% block scripts %}
+<script>
+window.EXAM_CONFIG = {
+    examId: {{ exam.id }},
+    questions: {{ questions|tojson }},
+    durationSeconds: {{ duration_seconds }},
+    submitUrl: "{{ url_for('api.submit_exam_api') }}",
+    frameUrl: "{{ url_for('api.proctor_frame') }}",
+    reportUrl: "{{ url_for('student.report', exam_id=exam.id) }}",
+    frameIntervalMs: {{ config.PROCTOR_FRAME_INTERVAL_MS }}
+};
+</script>
+<script src="{{ url_for('static', filename='js/exam.js') }}"></script>
+<script src="{{ url_for('static', filename='js/proctor.js') }}"></script>
+{% endblock %}

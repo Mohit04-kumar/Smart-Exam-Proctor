@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}Login | Smart Exam Proctor{% endblock %}
+{% block body_class %}auth-body{% endblock %}
+
+{% block content %}
+<main class="auth-shell">
+    <section class="auth-panel glass-panel">
+        <a class="brand-lockup mb-4" href="{{ url_for('index') }}">
+            <span class="brand-mark"><i class="bi bi-shield-lock"></i></span>
+            <span>Smart Exam Proctor</span>
+        </a>
+        <p class="eyebrow">Secure access</p>
+        <h1>Sign in</h1>
+        <form method="post" class="stack-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="role-switch">
+                <input type="radio" class="btn-check" name="role" id="studentRole" value="student" checked>
+                <label class="btn" for="studentRole"><i class="bi bi-mortarboard"></i> Student</label>
+                <input type="radio" class="btn-check" name="role" id="adminRole" value="admin">
+                <label class="btn" for="adminRole"><i class="bi bi-person-gear"></i> Admin</label>
+            </div>
+            <label>
+                <span>Username</span>
+                <input class="form-control form-control-lg" name="username" autocomplete="username" required>
+            </label>
+            <label>
+                <span>Password</span>
+                <input class="form-control form-control-lg" name="password" type="password" autocomplete="current-password" required>
+            </label>
+            <div class="form-row">
+                <label class="check-row"><input type="checkbox" name="remember"> Remember me</label>
+                <a href="{{ url_for('auth.forgot_password') }}">Forgot password?</a>
+            </div>
+            <button class="btn btn-primary btn-lg w-100" type="submit">
+                <i class="bi bi-box-arrow-in-right"></i>
+                Sign in
+            </button>
+        </form>
+        <div class="auth-foot">
+            <span>New student?</span>
+            <a href="{{ url_for('auth.register') }}">Create account</a>
+        </div>
+        <div class="demo-accounts">
+            <span>Admin: <strong>admin / admin123</strong></span>
+            <span>Student: <strong>student / student123</strong></span>
+        </div>
+    </section>
+    <section class="auth-visual">
+        <div class="security-stack">
+            <div><i class="bi bi-person-bounding-box"></i><span>Face verification</span></div>
+            <div><i class="bi bi-phone"></i><span>Object detection</span></div>
+            <div><i class="bi bi-soundwave"></i><span>Audio anomaly checks</span></div>
+            <div><i class="bi bi-window-fullscreen"></i><span>Fullscreen guard</span></div>
+        </div>
+    </section>
+</main>
+{% endblock %}

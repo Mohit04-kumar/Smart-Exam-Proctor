@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}Exam Report | Smart Exam Proctor{% endblock %}
+
+{% block content %}
+<div class="dashboard-layout report-layout">
+    <aside class="sidebar glass-panel">
+        <a class="sidebar-brand" href="{{ url_for('index') }}"><i class="bi bi-file-earmark-bar-graph"></i><span>Report</span></a>
+        <nav class="sidebar-nav">
+            <a class="active" href="#summary"><i class="bi bi-speedometer2"></i> Summary</a>
+            <a href="#answers"><i class="bi bi-list-check"></i> Answers</a>
+            <a href="#events"><i class="bi bi-activity"></i> Events</a>
+        </nav>
+        <a class="sidebar-logout" href="{{ url_for('auth.logout') }}"><i class="bi bi-box-arrow-left"></i> Logout</a>
+    </aside>
+    <main class="dashboard-main">
+        <header class="dashboard-header">
+            <div><p class="eyebrow">Exam Report</p><h1>{{ exam.student.full_name }}</h1></div>
+            <div class="d-flex gap-2 flex-wrap">
+                <a class="btn btn-ghost" href="{{ url_for('student.download_report', exam_id=exam.id) }}"><i class="bi bi-download"></i> CSV</a>
+                <a class="btn btn-primary" href="{{ url_for('index') }}"><i class="bi bi-house"></i> Dashboard</a>
+            </div>
+        </header>
+        <section class="metric-grid" id="summary">
+            <article class="metric-card"><span>Score</span><strong>{{ "%.1f"|format(exam.score_percent) }}%</strong><i class="bi bi-award"></i></article>
+            <article class="metric-card"><span>Correct</span><strong>{{ exam.correct_answers }}/{{ exam.total_questions }}</strong><i class="bi bi-check-circle"></i></article>
+            <article class="metric-card"><span>AI Risk</span><strong>{{ "%.1f"|format(exam.cheating_score) }}%</strong><i class="bi bi-shield-exclamation"></i></article>
+            <article class="metric-card"><span>Warnings</span><strong>{{ logs|length }}</strong><i class="bi bi-exclamation-octagon"></i></article>
+        </section>
+        <section class="panel-block" id="answers">
+            <div class="section-title"><h2>Answer Review</h2><span>{{ exam.title }}</span></div>
+            <div class="table-responsive">
+                <table class="table dashboard-table align-middle">
+                    <thead><tr><th>Question</th><th>Selected</th><th>Correct Answer</th><th>Result</th></tr></thead>
+                    <tbody>
+                        {% for item in grade.detail %}
+                        <tr>
+                            <td>{{ item.question }}</td>
+                            <td>{{ item.selected }}</td>
+                            <td>{{ item.correct_answer }}</td>
+                            <td><span class="badge text-bg-{{ 'success' if item.is_correct else 'danger' }}">{{ 'Correct' if item.is_correct else 'Incorrect' }}</span></td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+        <section class="panel-block" id="events">
+            <div class="section-title"><h2>Suspicious Activity Evidence</h2><span>Warnings and screenshots</span></div>
+            <div class="log-list">
+                {% for log in logs %}
+                <div class="log-item severity-{{ log.severity }}">
+                    <div>
+                        <strong>{{ log.event_type.replace("_", " ").title() }}</strong>
+                        <p>{{ log.message }}</p>
+                        <small>{{ log.timestamp }} - Confidence {{ "%.0f"|format(log.confidence * 100) }}%</small>
+                        {% if log.screenshot_path %}
+                        <a class="screenshot-link" href="{{ url_for('static', filename=log.screenshot_path|static_path) }}" target="_blank"><i class="bi bi-image"></i> View screenshot</a>
+                        {% endif %}
+                    </div>
+                    <span>{{ log.severity.title() }}</span>
+                </div>
+                {% else %}
+                <p class="empty-state">No suspicious events were recorded for this exam.</p>
+                {% endfor %}
+            </div>
+        </section>
+    </main>
+</div>
+{% endblock %}

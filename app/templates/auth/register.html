@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Student Registration | Smart Exam Proctor{% endblock %}
+{% block body_class %}auth-body{% endblock %}
+
+{% block content %}
+<main class="auth-shell compact-auth">
+    <section class="auth-panel glass-panel">
+        <a class="brand-lockup mb-4" href="{{ url_for('index') }}">
+            <span class="brand-mark"><i class="bi bi-person-plus"></i></span>
+            <span>Smart Exam Proctor</span>
+        </a>
+        <p class="eyebrow">Student onboarding</p>
+        <h1>Create account</h1>
+        <form method="post" class="stack-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <label><span>Full name</span><input class="form-control form-control-lg" name="full_name" required></label>
+            <label><span>Username</span><input class="form-control form-control-lg" name="username" autocomplete="username" required></label>
+            <label><span>Email</span><input class="form-control form-control-lg" name="email" type="email" autocomplete="email" required></label>
+            <label><span>Password</span><input class="form-control form-control-lg" name="password" type="password" minlength="8" required></label>
+            <label><span>Confirm password</span><input class="form-control form-control-lg" name="confirm_password" type="password" minlength="8" required></label>
+            <button class="btn btn-primary btn-lg w-100" type="submit"><i class="bi bi-check2-circle"></i> Create account</button>
+        </form>
+        <div class="auth-foot"><span>Already registered?</span><a href="{{ url_for('auth.login') }}">Sign in</a></div>
+    </section>
+</main>
+{% endblock %}

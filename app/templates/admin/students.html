@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Students | Smart Exam Proctor{% endblock %}
+
+{% block content %}
+<div class="dashboard-layout">
+    <aside class="sidebar glass-panel">
+        <a class="sidebar-brand" href="{{ url_for('admin.dashboard') }}"><i class="bi bi-people"></i><span>Students</span></a>
+        <nav class="sidebar-nav">
+            <a href="{{ url_for('admin.dashboard') }}"><i class="bi bi-grid"></i> Overview</a>
+            <a class="active" href="{{ url_for('admin.students') }}"><i class="bi bi-people"></i> Students</a>
+            <a href="{{ url_for('admin.exams') }}"><i class="bi bi-journal-plus"></i> Exams</a>
+            <a href="{{ url_for('admin.logs') }}"><i class="bi bi-activity"></i> Logs</a>
+        </nav>
+        <a class="sidebar-logout" href="{{ url_for('auth.logout') }}"><i class="bi bi-box-arrow-left"></i> Logout</a>
+    </aside>
+    <main class="dashboard-main">
+        <header class="dashboard-header"><div><p class="eyebrow">Candidate management</p><h1>Registered students</h1></div></header>
+        <section class="panel-block">
+            <div class="table-responsive">
+                <table class="table dashboard-table align-middle">
+                    <thead><tr><th>Name</th><th>Email</th><th>Status</th><th>Exams</th><th>Avg Score</th><th>Max Risk</th><th>Action</th></tr></thead>
+                    <tbody>
+                        {% for row in candidates %}
+                        <tr>
+                            <td>{{ row.user.full_name }}<small class="d-block text-secondary">{{ row.user.username }}</small></td>
+                            <td>{{ row.user.email or "-" }}</td>
+                            <td><span class="status-pill {{ 'ok' if row.user.status == 'active' else 'warn' }}">{{ row.user.status.title() }}</span></td>
+                            <td>{{ row.exams_taken }}</td>
+                            <td>{{ "%.1f"|format(row.avg_score) }}%</td>
+                            <td><span class="risk-pill">{{ "%.1f"|format(row.max_cheating_score) }}%</span></td>
+                            <td>
+                                {% if row.user.status == 'active' %}
+                                <form method="post" action="{{ url_for('admin.suspend_student', user_id=row.user.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-sm btn-ghost" type="submit"><i class="bi bi-pause-circle"></i> Suspend</button></form>
+                                {% else %}
+                                <form method="post" action="{{ url_for('admin.activate_student', user_id=row.user.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-sm btn-primary" type="submit"><i class="bi bi-check-circle"></i> Activate</button></form>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% else %}<tr><td colspan="7" class="text-center text-secondary">No students found.</td></tr>{% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+</div>
+{% endblock %}

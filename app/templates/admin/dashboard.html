@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% block title %}Admin Dashboard | Smart Exam Proctor{% endblock %}
+
+{% block content %}
+<div class="dashboard-layout">
+    <aside class="sidebar glass-panel">
+        <a class="sidebar-brand" href="{{ url_for('admin.dashboard') }}"><i class="bi bi-shield-lock"></i><span>Admin Console</span></a>
+        <nav class="sidebar-nav">
+            <a class="active" href="{{ url_for('admin.dashboard') }}"><i class="bi bi-grid"></i> Overview</a>
+            <a href="{{ url_for('admin.students') }}"><i class="bi bi-people"></i> Students</a>
+            <a href="{{ url_for('admin.exams') }}"><i class="bi bi-journal-plus"></i> Exams</a>
+            <a href="{{ url_for('admin.logs') }}"><i class="bi bi-activity"></i> Logs</a>
+            <a href="{{ url_for('admin.snapshots') }}"><i class="bi bi-images"></i> Snapshots</a>
+            <a href="{{ url_for('admin.activity') }}"><i class="bi bi-list-check"></i> Audit</a>
+        </nav>
+    </aside>
+    <main class="dashboard-main">
+        <header class="dashboard-header">
+            <div>
+                <h1>Proctoring Dashboard</h1>
+                <p class="muted-paragraph">Monitor exam activity, alerts, and candidate behavior from one secure console.</p>
+            </div>
+        </header>
+        <section class="dashboard-grid animate-in">
+            <div class="panel-block">
+                <div class="section-title"><h2>Live monitoring</h2><span>Watch active exam feeds and validate proctor camera status.</span></div>
+                <p class="muted-paragraph">The webcam live panel shows the active camera stream for ongoing exams, letting admins quickly verify that the proctoring system is capturing candidate behavior in real time.</p>
+                <div class="status-grid">
+                    <div class="status-chip success"><i class="bi bi-camera-video"></i> Live stream ready</div>
+                    <div class="status-chip warning"><i class="bi bi-clock-history"></i> Refreshes automatically</div>
+                    <div class="status-chip info"><i class="bi bi-shield-lock"></i> Secure preview only</div>
+                </div>
+            </div>
+            <div class="panel-block">
+                <div class="section-title"><h2>Admin tools</h2><span>Fast navigation for reports, logs, and audit workflows.</span></div>
+                <div class="tool-grid">
+                    <a class="tool-card" href="{{ url_for('admin.students') }}"><i class="bi bi-people"></i><div><strong>Manage students</strong><span>Review accounts and sessions</span></div></a>
+                    <a class="tool-card" href="{{ url_for('admin.logs') }}"><i class="bi bi-activity"></i><div><strong>Review alerts</strong><span>Investigate suspicious events</span></div></a>
+                    <a class="tool-card" href="{{ url_for('admin.exams') }}"><i class="bi bi-journal-text"></i><div><strong>Exam library</strong><span>See question sets and schedules</span></div></a>
+                    <a class="tool-card" href="{{ url_for('admin.snapshots') }}"><i class="bi bi-images"></i><div><strong>Evidence vault</strong><span>Inspect captured frames</span></div></a>
+                </div>
+            </div>
+        </section>
+
+        <section class="metric-grid animate-in">
+            <article class="metric-card"><span>Candidates</span><strong>{{ metrics.totals.candidates }}</strong><i class="bi bi-people"></i></article>
+            <article class="metric-card"><span>Exam Records</span><strong>{{ metrics.totals.exams }}</strong><i class="bi bi-journal-check"></i></article>
+            <article class="metric-card"><span>Warnings</span><strong>{{ metrics.totals.warnings }}</strong><i class="bi bi-exclamation-triangle"></i></article>
+            <article class="metric-card"><span>Screenshots</span><strong>{{ metrics.totals.screenshots }}</strong><i class="bi bi-image"></i></article>
+            <article class="metric-card"><span>Admins</span><strong>{{ metrics.totals.admins }}</strong><i class="bi bi-person-badge"></i></article>
+            <article class="metric-card"><span>Avg Risk</span><strong>{{ "%.1f"|format(metrics.totals.avg_risk) }}%</strong><i class="bi bi-speedometer2"></i></article>
+        </section>
+
+        <section class="dashboard-grid animate-in">
+            <div class="panel-block">
+                <div class="section-title"><h2>Live Webcam Monitor</h2><span>Server camera feed</span></div>
+                <div class="admin-feed">
+                    <img id="adminVideoFeed" alt="Live webcam monitor">
+                    <button class="btn btn-primary" id="startAdminFeed" type="button" data-src="{{ url_for('admin.video_feed') }}"><i class="bi bi-camera-video"></i> Start Feed</button>
+                </div>
+            </div>
+            <div class="panel-block chart-panel">
+                <div class="section-title"><h2>Top Event Types</h2><span>Most frequent alerts</span></div>
+                <canvas id="eventChart" height="140"></canvas>
+            </div>
+        </section>
+
+        <section class="dashboard-grid animate-in">
+            <div class="panel-block chart-panel"><div class="section-title"><h2>Warning Distribution</h2><span>Severity split</span></div><canvas id="severityChart" height="140"></canvas></div>
+            <div class="panel-block chart-panel"><div class="section-title"><h2>Score vs Risk</h2><span>Recent exams</span></div><canvas id="scoreChart" height="140"></canvas></div>
+        </section>
+
+        <section class="dashboard-grid animate-in">
+            <div class="panel-block">
+                <div class="section-title"><h2>Suspicious Activity Logs</h2><span>Live audit stream</span></div>
+                <div class="log-list" id="liveLogList">
+                    {% for log in logs %}
+                    <div class="log-item severity-{{ log.severity }}"><div><strong>{{ log.event_type.replace("_", " ").title() }}</strong><p>{{ log.message }}</p><small>{{ log.user.full_name }} - {{ log.timestamp }}</small></div><span>{{ "%.0f"|format(log.confidence * 100) }}%</span></div>
+                    {% else %}<p class="empty-state">No warnings logged yet.</p>{% endfor %}
+                </div>
+            </div>
+            <div class="panel-block">
+                <div class="section-title"><h2>Recent Reports</h2><span>Downloadable exam records</span></div>
+                <div class="report-list">
+                    {% for exam in exams %}
+                    <a class="report-row" href="{{ url_for('student.report', exam_id=exam.id) }}"><div><strong>{{ exam.student.full_name }}</strong><small>{{ exam.title }} - {{ exam.started_at }}</small></div><span>{{ "%.1f"|format(exam.score_percent) }}%</span></a>
+                    {% else %}<p class="empty-state">No exam records yet.</p>{% endfor %}
+                </div>
+            </div>
+        </section>
+    </main>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>window.DASHBOARD_METRICS = {{ metrics|tojson }};</script>
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+{% endblock %}

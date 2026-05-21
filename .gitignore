@@ -37,11 +37,19 @@ build/
 *.zip
 *.tar.gz
 *.whl
+*.exe
 
 # Model files and cache
 *.pt
 *.pth
 *.partial
+
+# Runtime screenshots
+app/static/screenshots/
+app/static/uploads/
+
+# Patch and archive artifacts
+patches/
 
 # Environment variables
 .env

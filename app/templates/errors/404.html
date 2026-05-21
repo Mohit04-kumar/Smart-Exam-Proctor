@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% block title %}Not Found | Smart Exam Proctor{% endblock %}
+{% block body_class %}auth-body{% endblock %}
+{% block content %}
+<main class="error-shell glass-panel"><i class="bi bi-compass"></i><h1>Page not found</h1><p>The page you requested does not exist.</p><a class="btn btn-primary" href="{{ url_for('index') }}">Return home</a></main>
+{% endblock %}

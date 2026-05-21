@@ -1,0 +1,183 @@
+from __future__ import annotations
+
+import json
+from datetime import datetime
+from typing import Any
+
+from flask_login import UserMixin
+from werkzeug.security import check_password_hash
+
+from app.extensions import bcrypt, db
+
+
+def utc_now() -> str:
+    return datetime.utcnow().isoformat(timespec="seconds")
+
+
+class User(UserMixin, db.Model):
+    __tablename__ = "users"
+
+    id = db.Column(db.Integer, primary_key=True)
+    username = db.Column(db.String(80), unique=True, nullable=False, index=True)
+    password_hash = db.Column(db.String(255), nullable=False)
+    role = db.Column(db.String(20), nullable=False, index=True)
+    full_name = db.Column(db.String(160), nullable=False)
+    email = db.Column(db.String(180), unique=False, nullable=True, index=True)
+    face_encoding_json = db.Column(db.Text, nullable=True)
+    gaze_calibration_json = db.Column(db.Text, nullable=True)
+    created_at = db.Column(db.String(32), nullable=False, default=utc_now)
+
+    email_verified = db.Column(db.Boolean, nullable=False, default=False)
+    profile_image = db.Column(db.String(255), nullable=True)
+    status = db.Column(db.String(20), nullable=False, default="active")
+    last_login_at = db.Column(db.String(32), nullable=True)
+    updated_at = db.Column(db.String(32), nullable=True)
+    reset_token_hash = db.Column(db.String(255), nullable=True)
+    reset_token_expires = db.Column(db.String(32), nullable=True)
+    verification_token_hash = db.Column(db.String(255), nullable=True)
+    verification_token_expires = db.Column(db.String(32), nullable=True)
+
+    exams = db.relationship("Exam", back_populates="student", lazy="dynamic")
+
+    @property
+    def is_active(self) -> bool:  # type: ignore[override]
+        return self.status == "active"
+
+    @property
+    def is_admin(self) -> bool:
+        return self.role == "admin"
+
+    @property
+    def is_student(self) -> bool:
+        return self.role == "student"
+
+    def set_password(self, password: str) -> None:
+        self.password_hash = bcrypt.generate_password_hash(password).decode("utf-8")
+
+    def check_password(self, password: str) -> bool:
+        if self.password_hash.startswith(("$2a$", "$2b$", "$2y$")):
+            return bool(bcrypt.check_password_hash(self.password_hash, password))
+        return check_password_hash(self.password_hash, password)
+
+    def get_face_encoding(self) -> list[float] | None:
+        if not self.face_encoding_json:
+            return None
+        return json.loads(self.face_encoding_json)
+
+    def set_face_encoding(self, encoding: list[float]) -> None:
+        self.face_encoding_json = json.dumps(encoding)
+        self.updated_at = utc_now()
+
+    def get_gaze_calibration(self) -> dict[str, Any] | None:
+        if not self.gaze_calibration_json:
+            return None
+        return json.loads(self.gaze_calibration_json)
+
+    def set_gaze_calibration(self, calibration: dict[str, Any]) -> None:
+        self.gaze_calibration_json = json.dumps(calibration)
+        self.updated_at = utc_now()
+
+
+class ExamTemplate(db.Model):
+    __tablename__ = "exam_templates"
+
+    id = db.Column(db.Integer, primary_key=True)
+    title = db.Column(db.String(180), nullable=False)
+    description = db.Column(db.Text, nullable=True)
+    duration_seconds = db.Column(db.Integer, nullable=False, default=1800)
+    questions_json = db.Column(db.Text, nullable=False, default="[]")
+    is_active = db.Column(db.Boolean, nullable=False, default=True)
+    created_at = db.Column(db.String(32), nullable=False, default=utc_now)
+    updated_at = db.Column(db.String(32), nullable=True)
+
+    def questions(self) -> list[dict[str, Any]]:
+        return json.loads(self.questions_json or "[]")
+
+    def set_questions(self, questions: list[dict[str, Any]]) -> None:
+        self.questions_json = json.dumps(questions)
+        self.updated_at = utc_now()
+
+
+class Exam(db.Model):
+    __tablename__ = "exams"
+
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    title = db.Column(db.String(180), nullable=False)
+    started_at = db.Column(db.String(32), nullable=False, default=utc_now)
+    submitted_at = db.Column(db.String(32), nullable=True)
+    duration_seconds = db.Column(db.Integer, nullable=False)
+    total_questions = db.Column(db.Integer, nullable=False, default=0)
+    correct_answers = db.Column(db.Integer, nullable=False, default=0)
+    score_percent = db.Column(db.Float, nullable=False, default=0)
+    cheating_score = db.Column(db.Float, nullable=False, default=0)
+    status = db.Column(db.String(32), nullable=False, default="in_progress", index=True)
+    answers_json = db.Column(db.Text, nullable=False, default="{}")
+
+    template_id = db.Column(db.Integer, db.ForeignKey("exam_templates.id"), nullable=True)
+    device_check_passed = db.Column(db.Boolean, nullable=False, default=False)
+    browser_info = db.Column(db.Text, nullable=True)
+    microphone_noise_score = db.Column(db.Float, nullable=False, default=0)
+
+    student = db.relationship("User", back_populates="exams")
+    template = db.relationship("ExamTemplate", lazy="joined")
+    logs = db.relationship("CheatingLog", back_populates="exam", lazy="dynamic")
+
+    def answers(self) -> dict[str, str]:
+        return json.loads(self.answers_json or "{}")
+
+    def set_answers(self, answers: dict[str, str]) -> None:
+        self.answers_json = json.dumps(answers)
+
+
+class CheatingLog(db.Model):
+    __tablename__ = "cheating_logs"
+
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    exam_id = db.Column(db.Integer, db.ForeignKey("exams.id", ondelete="SET NULL"), nullable=True)
+    event_type = db.Column(db.String(80), nullable=False, index=True)
+    severity = db.Column(db.String(24), nullable=False, index=True)
+    confidence = db.Column(db.Float, nullable=False, default=0)
+    message = db.Column(db.Text, nullable=False)
+    timestamp = db.Column(db.String(32), nullable=False, default=utc_now, index=True)
+    screenshot_path = db.Column(db.String(255), nullable=True)
+    metadata_json = db.Column(db.Text, nullable=False, default="{}")
+    risk_score = db.Column(db.Float, nullable=False, default=0)
+
+    user = db.relationship("User", lazy="joined")
+    exam = db.relationship("Exam", back_populates="logs")
+
+    def metadata_dict(self) -> dict[str, Any]:
+        return json.loads(self.metadata_json or "{}")
+
+
+class Screenshot(db.Model):
+    __tablename__ = "screenshots"
+
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    exam_id = db.Column(db.Integer, db.ForeignKey("exams.id", ondelete="SET NULL"), nullable=True)
+    path = db.Column(db.String(255), nullable=False)
+    reason = db.Column(db.String(120), nullable=False)
+    timestamp = db.Column(db.String(32), nullable=False, default=utc_now)
+
+    user = db.relationship("User", lazy="joined")
+    exam = db.relationship("Exam", lazy="joined")
+
+
+class ActivityLog(db.Model):
+    __tablename__ = "activity_logs"
+
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    exam_id = db.Column(db.Integer, db.ForeignKey("exams.id", ondelete="SET NULL"), nullable=True)
+    activity = db.Column(db.String(120), nullable=False, index=True)
+    timestamp = db.Column(db.String(32), nullable=False, default=utc_now)
+    metadata_json = db.Column(db.Text, nullable=False, default="{}")
+
+    user = db.relationship("User", lazy="joined")
+    exam = db.relationship("Exam", lazy="joined")
+
+    def metadata_dict(self) -> dict[str, Any]:
+        return json.loads(self.metadata_json or "{}")

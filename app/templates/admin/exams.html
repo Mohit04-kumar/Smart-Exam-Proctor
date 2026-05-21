@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% block title %}Manage Exams | Smart Exam Proctor{% endblock %}
+
+{% block content %}
+<div class="dashboard-layout">
+    <aside class="sidebar glass-panel">
+        <a class="sidebar-brand" href="{{ url_for('admin.dashboard') }}"><i class="bi bi-journal-plus"></i><span>Exams</span></a>
+        <nav class="sidebar-nav">
+            <a href="{{ url_for('admin.dashboard') }}"><i class="bi bi-grid"></i> Overview</a>
+            <a href="{{ url_for('admin.students') }}"><i class="bi bi-people"></i> Students</a>
+            <a class="active" href="{{ url_for('admin.exams') }}"><i class="bi bi-journal-plus"></i> Exams</a>
+            <a href="{{ url_for('admin.logs') }}"><i class="bi bi-activity"></i> Logs</a>
+        </nav>
+        <a class="sidebar-logout" href="{{ url_for('auth.logout') }}"><i class="bi bi-box-arrow-left"></i> Logout</a>
+    </aside>
+    <main class="dashboard-main">
+        <header class="dashboard-header"><div><p class="eyebrow">Exam management</p><h1>Assessment templates</h1></div></header>
+        <section class="dashboard-grid">
+            <form method="post" enctype="multipart/form-data" class="panel-block stack-form" action="{{ url_for('admin.edit_exam', template_id=template_to_edit.id) if template_to_edit else url_for('admin.exams') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="section-title">
+                    <h2>{{ 'Edit template' if template_to_edit else 'Create template' }}</h2>
+                    <span>Text-based or DOCX upload supported (MCQ)</span>
+                </div>
+                <label><span>Title</span><input class="form-control" name="title" value="{{ edit_values.title if edit_values else '' }}" required></label>
+                <label><span>Description</span><textarea class="form-control" name="description" rows="2">{{ edit_values.description if edit_values else '' }}</textarea></label>
+                <label><span>Duration minutes</span><input class="form-control" name="duration_minutes" type="number" min="1" value="{{ edit_values.duration_minutes if edit_values else 30 }}" required></label>
+                <label><span>Questions (plain text MCQ)</span>
+                    <textarea class="form-control mono-input" name="questions_text" rows="10" placeholder="Use blank lines between questions and prefix the correct option with '*' if needed.">{{ edit_values.questions_text if edit_values else '' }}</textarea>
+                </label>
+                <div class="form-help">Enter questions as plain text for fast creation, or upload a DOCX file containing numbered or bulleted MCQs. The parser supports simple question and option blocks.</div>
+                <div class="code-sample">What is 2+2?
+A) 3
+*B) 4
+C) 5
+
+Which color is primary?
+A) Green
+*B) Blue
+C) Red</div>
+                <label><span>Or upload DOCX (MCQ)</span><input class="form-control" type="file" name="docx_file" accept=".docx"></label>
+                <input type="hidden" name="questions_json" value="{{ edit_values.questions_json if edit_values else '[]' }}">
+                <label class="check-row"><input type="checkbox" name="is_active"{% if edit_values and edit_values.is_active %} checked{% elif not template_to_edit %} checked{% endif %}> Make active</label>
+                <div class="form-actions">
+                    <button class="btn btn-primary" type="submit"><i class="bi bi-{{ 'pencil' if template_to_edit else 'plus-circle' }}"></i> {{ 'Update Exam' if template_to_edit else 'Create Exam' }}</button>
+                    {% if template_to_edit %}
+                    <a class="btn btn-secondary" href="{{ url_for('admin.exams') }}">Cancel</a>
+                    {% endif %}
+                </div>
+            </form>
+            <div class="panel-block">
+                <div class="section-title"><h2>Templates</h2><span>{{ templates|length }} configured</span></div>
+                <div class="report-list">
+                    {% for template in templates %}
+                    <div class="report-row">
+                        <div><strong>{{ template.title }}</strong><small>{{ template.questions()|length }} questions - {{ template.duration_seconds // 60 }} min</small></div>
+                        <div class="template-actions">
+                            <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('admin.edit_exam', template_id=template.id) }}">Edit</a>
+                            {% if template.is_active %}
+                            <span class="status-chip success">Active</span>
+                            {% else %}
+                            <form method="post" action="{{ url_for('admin.activate_exam', template_id=template.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-sm btn-ghost" type="submit">Activate</button></form>
+                            {% endif %}
+                            <form method="post" action="{{ url_for('admin.delete_exam', template_id=template.id) }}" onsubmit="return confirm('Delete this template?');">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button class="btn btn-sm btn-outline-danger" type="submit">Delete</button>
+                            </form>
+                        </div>
+                    </div>
+                    {% else %}<p class="empty-state">No templates created.</p>{% endfor %}
+                </div>
+            </div>
+        </section>
+    </main>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/exam-creator.js') }}"></script>
+{% endblock %}

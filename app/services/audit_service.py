@@ -1,0 +1,25 @@
+from __future__ import annotations
+
+import json
+from typing import Any
+
+from app.extensions import db
+from app.models import ActivityLog, utc_now
+
+
+def log_activity(
+    user_id: int,
+    activity: str,
+    exam_id: int | None = None,
+    metadata: dict[str, Any] | None = None,
+) -> ActivityLog:
+    entry = ActivityLog(
+        user_id=user_id,
+        exam_id=exam_id,
+        activity=activity,
+        timestamp=utc_now(),
+        metadata_json=json.dumps(metadata or {}),
+    )
+    db.session.add(entry)
+    db.session.commit()
+    return entry

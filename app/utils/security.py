@@ -1,0 +1,76 @@
+from __future__ import annotations
+
+import hashlib
+import secrets
+from functools import wraps
+from pathlib import Path
+from typing import Callable
+
+from flask import abort, current_app, flash, redirect, request, url_for
+from flask_login import current_user, login_required
+from werkzeug.datastructures import FileStorage
+from werkzeug.utils import secure_filename
+
+
+IMAGE_EXTENSIONS = {"jpg", "jpeg", "png", "webp"}
+
+
+def role_required(role: str) -> Callable:
+    def decorator(view: Callable) -> Callable:
+        @wraps(view)
+        @login_required
+        def wrapped(*args, **kwargs):
+            if not current_user.is_authenticated or current_user.role != role:
+                abort(403)
+            if current_user.status != "active":
+                flash("Your account is not active. Contact the exam administrator.", "danger")
+                return redirect(url_for("auth.login"))
+            return view(*args, **kwargs)
+
+        return wrapped
+
+    return decorator
+
+
+def admin_required(view: Callable) -> Callable:
+    return role_required("admin")(view)
+
+
+def student_required(view: Callable) -> Callable:
+    return role_required("student")(view)
+
+
+def generate_token() -> str:
+    return secrets.token_urlsafe(32)
+
+
+def hash_token(token: str) -> str:
+    return hashlib.sha256(token.encode("utf-8")).hexdigest()
+
+
+def token_matches(token: str, token_hash: str | None) -> bool:
+    if not token_hash:
+        return False
+    return secrets.compare_digest(hash_token(token), token_hash)
+
+
+def save_profile_image(file: FileStorage) -> str:
+    if not file or not file.filename:
+        raise ValueError("No image file was selected.")
+    extension = file.filename.rsplit(".", 1)[-1].lower() if "." in file.filename else ""
+    if extension not in IMAGE_EXTENSIONS:
+        raise ValueError("Profile picture must be JPG, PNG, or WebP.")
+    safe_name = secure_filename(file.filename)
+    unique_name = f"{secrets.token_hex(8)}_{safe_name}"
+    upload_dir = Path(current_app.config["PROFILE_UPLOAD_FOLDER"])
+    upload_dir.mkdir(parents=True, exist_ok=True)
+    output_path = upload_dir / unique_name
+    file.save(output_path)
+    return f"uploads/profiles/{unique_name}"
+
+
+def request_ip() -> str:
+    forwarded = request.headers.get("X-Forwarded-For", "")
+    if forwarded:
+        return forwarded.split(",", 1)[0].strip()
+    return request.remote_addr or "unknown"
