@@ -31,7 +31,6 @@ project/
 │   │   │   ├── screenshots/
 │   │   │   └── uploads/
 │   │   ├── student/
-│   │   ├── templates/
 │   │   └── utils/
 │   ├── database/
 │   ├── logs/
@@ -43,6 +42,7 @@ project/
 │   ├── requirements.txt
 │   └── README.md
 ├── frontend/
+│   ├── templates/
 │   └── README.md
 ├── .gitignore
 ├── .venv/
@@ -128,7 +128,12 @@ Current smoke coverage verifies student login, admin dashboard access, exam life
 ```bash
 gunicorn "app:create_app()"
 ```
+- A `Dockerfile` is included for container deployments.- `vercel.json` is included for a Vercel static frontend stub.- `render.yaml` is included for Render.com deployment.
 
 ## Project Overview Document
 
-See `PROJECT_OVERVIEW.md` for a full project summary, architecture notes, deployment instructions, AI feature details, and interview preparation guidance.
+See `PROJECT_OVERVIEW.md` for a full project summary, architecture notes, AI feature details, and interview preparation guidance.
+
+## Deployment Guide
+
+See `DEPLOYMENT_GUIDE.md` for step-by-step local, Docker, Render, and Heroku-style deployment instructions.

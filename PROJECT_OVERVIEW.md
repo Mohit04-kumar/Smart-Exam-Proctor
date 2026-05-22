@@ -98,6 +98,8 @@ python -m pytest -q
 
 - Root `app.py` supports running the backend from project root using the `backend/` package.
 - Use `gunicorn "app:create_app()"` for production WSGI deployment.
+- A `Dockerfile` is included for container deployment.
+- `render.yaml` is provided for Render.com deployment.
 - For separate frontend hosting on Vercel or Render, keep `backend/` as the API server and move UI code to `frontend/`.
 
 ## Interview Preparation
@@ -148,6 +150,6 @@ python -m pytest -q
 ## Current repository status
 
 - Backend is fully implemented in `backend/`.
-- Frontend is currently server-rendered from Flask templates in `backend/app/templates/`.
+- Frontend is currently server-rendered from Flask templates in `frontend/templates/`, while backend static assets remain under `backend/app/static/`.
 - Root-level wrappers and configs allow the repository to run from the top-level folder.
 - `frontend/` is ready to receive a separate client-side application if desired.

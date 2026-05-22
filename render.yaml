@@ -1,0 +1,26 @@
+services:
+  - type: web
+    name: smart-exam-proctor-backend
+    env: python
+    region: oregon
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn "app:create_app()" --bind 0.0.0.0:$PORT
+    envVars:
+      - key: SECRET_KEY
+      - key: JWT_SECRET_KEY
+      - key: DATABASE_URL
+      - key: MAIL_SERVER
+      - key: MAIL_PORT
+      - key: MAIL_USE_TLS
+      - key: MAIL_USE_SSL
+      - key: MAIL_USERNAME
+      - key: MAIL_PASSWORD
+      - key: MAIL_DEFAULT_SENDER
+      - key: SESSION_COOKIE_SECURE
+      - key: UPLOAD_FOLDER
+      - key: PROFILE_UPLOAD_FOLDER
+      - key: SCREENSHOT_FOLDER
+      - key: MODEL_FOLDER
+      - key: PROCTOR_FRAME_INTERVAL_MS
+      - key: PROCTOR_EVENT_COOLDOWN_SECONDS

@@ -16,9 +16,10 @@ from .services.user_service import get_user_by_id
 
 
 def create_app(config_object: type[Config] | None = None) -> Flask:
+    frontend_templates = Path(__file__).resolve().parents[2] / "frontend" / "templates"
     app = Flask(
         __name__,
-        template_folder="templates",
+        template_folder=str(frontend_templates),
         static_folder="static",
         static_url_path="/static",
     )
