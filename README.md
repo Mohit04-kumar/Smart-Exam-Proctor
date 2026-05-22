@@ -17,29 +17,35 @@ An upgraded production-style AI exam proctoring platform built with Flask 3, Ope
 
 ```text
 project/
-├── app/
-│   ├── admin/
-│   ├── ai_modules/
-│   ├── api/
-│   ├── auth/
-│   ├── models/
-│   ├── services/
-│   ├── static/
-│   │   ├── css/
-│   │   ├── js/
-│   │   ├── screenshots/
-│   │   └── uploads/
-│   ├── student/
-│   ├── templates/
-│   └── utils/
-├── database/
-├── logs/
-├── scripts/
-├── tests/
-├── uploads/
-├── app.py
-├── config.py
-├── requirements.txt
+├── backend/
+│   ├── app/
+│   │   ├── admin/
+│   │   ├── ai_modules/
+│   │   ├── api/
+│   │   ├── auth/
+│   │   ├── models/
+│   │   ├── services/
+│   │   ├── static/
+│   │   │   ├── css/
+│   │   │   ├── js/
+│   │   │   ├── screenshots/
+│   │   │   └── uploads/
+│   │   ├── student/
+│   │   ├── templates/
+│   │   └── utils/
+│   ├── database/
+│   ├── logs/
+│   ├── scripts/
+│   ├── tests/
+│   ├── uploads/
+│   ├── app.py
+│   ├── config.py
+│   ├── requirements.txt
+│   └── README.md
+├── frontend/
+│   └── README.md
+├── .gitignore
+├── .venv/
 └── README.md
 ```
 
@@ -78,6 +84,9 @@ MAIL_SERVER=
 MAIL_USERNAME=
 MAIL_PASSWORD=
 ```
+
+For root-based deployment, create `.env` in the project root or in `backend/`.
+The backend configuration will load a root `.env` first, then fall back to `backend/.env`.
 
 If SMTP is not configured, forgot-password and email-verification links are written to `logs/app.log`.
 
@@ -119,3 +128,7 @@ Current smoke coverage verifies student login, admin dashboard access, exam life
 ```bash
 gunicorn "app:create_app()"
 ```
+
+## Project Overview Document
+
+See `PROJECT_OVERVIEW.md` for a full project summary, architecture notes, deployment instructions, AI feature details, and interview preparation guidance.
