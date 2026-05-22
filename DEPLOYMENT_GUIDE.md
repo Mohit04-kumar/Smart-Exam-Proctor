@@ -103,6 +103,7 @@ Important:
 - The Vercel frontend is a static site only.
 - The Flask backend should be hosted separately (for example on Render or Heroku).
 - Use your backend host to power login and API flows.
+- Vercel will ignore `backend/`, `requirements.txt`, `runtime.txt`, and other backend files via `.vercelignore`.
 
 ---
 

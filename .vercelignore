@@ -1,0 +1,14 @@
+# Ignore backend and Python-specific files for Vercel frontend deployment
+backend/
+requirements.txt
+runtime.txt
+Dockerfile
+render.yaml
+Procfile
+.env
+.env.*
+.venv/
+.vscode/
+.pytest_cache/
+__pycache__/
+*.pyc
