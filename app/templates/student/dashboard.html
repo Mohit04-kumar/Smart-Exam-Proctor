@@ -21,7 +21,7 @@
                 <h1>Welcome, {{ current_user.full_name }}</h1>
             </div>
             <a class="user-chip" href="{{ url_for('student.profile') }}" aria-label="Profile">
-                {% if current_user.profile_image %}
+                {% if current_user.profile_image %} 
                 <img src="{{ url_for('static', filename=current_user.profile_image|static_path) }}" alt="{{ current_user.full_name }}">
                 {% else %}
                 <i class="bi bi-person-circle" aria-hidden="true"></i>
