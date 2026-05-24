@@ -3,9 +3,9 @@ from __future__ import annotations
 from flask import Blueprint, Response, flash, redirect, render_template, request, url_for
 from flask_login import current_user
 
-from app.ai_modules.webcam import local_camera_stream
-from app.services.audit_service import log_activity
-from app.services.dashboard_service import (
+from ..ai_modules.webcam import local_camera_stream
+from ..services.audit_service import log_activity
+from ..services.dashboard_service import (
     candidate_summary,
     dashboard_metrics,
     recent_activity,
@@ -13,7 +13,7 @@ from app.services.dashboard_service import (
     recent_logs,
     recent_screenshots,
 )
-from app.services.exam_service import (
+from ..services.exam_service import (
     create_exam_template,
     delete_exam_template,
     get_all_exam_templates,
@@ -23,8 +23,8 @@ from app.services.exam_service import (
     set_active_exam_template,
     update_exam_template,
 )
-from app.services.user_service import change_student_status
-from app.utils.security import admin_required
+from ..services.user_service import change_student_status
+from ..utils.security import admin_required
 
 
 admin_bp = Blueprint("admin", __name__)
@@ -186,6 +186,22 @@ def logs():
 def snapshots():
     screenshots = recent_screenshots(200)
     return render_template("admin/snapshots.html", screenshots=screenshots)
+
+
+@admin_bp.route("/admin/snapshots/<int:screenshot_id>/delete", methods=["POST"])
+@admin_required
+def delete_snapshot(screenshot_id: int):
+    screenshot = Screenshot.query.get(screenshot_id)
+    if not screenshot:
+        flash("Snapshot not found.", "danger")
+        return redirect(url_for("admin.snapshots"))
+
+    db.session.delete(screenshot)
+    db.session.commit()
+    log_activity(current_user.id, "snapshot_deleted", metadata={"screenshot_id": screenshot_id})
+    flash("Snapshot deleted.", "success")
+    return redirect(request.referrer or url_for("admin.snapshots"))
+
 
 
 @admin_bp.route("/admin/activity")
