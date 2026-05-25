@@ -68,6 +68,9 @@ def candidate_summary() -> list[dict]:
             "avg_score": float(avg_score or 0),
             "max_cheating_score": float(max_cheating_score or 0),
             "last_exam_at": last_exam_at,
+            "verification_status": user.verification_status,
+            "warning_count": int(user.warning_count or 0),
+            "roll_number": user.roll_number or user.username,
         }
         for user, exams_taken, avg_score, max_cheating_score, last_exam_at in rows
     ]
@@ -99,6 +102,9 @@ def serialize_log(log: CheatingLog) -> dict:
         "timestamp": log.timestamp,
         "full_name": log.user.full_name if log.user else "",
         "exam_id": log.exam_id,
+        "warning_level": log.warning_level,
+        "score_delta": log.score_delta,
+        "risk_score": log.risk_score,
     }
 
 
@@ -109,4 +115,6 @@ def serialize_activity(item: ActivityLog) -> dict:
         "timestamp": item.timestamp,
         "full_name": item.user.full_name if item.user else "",
         "exam_id": item.exam_id,
+        "confidence_score": item.confidence_score,
+        "remarks": item.remarks or "",
     }

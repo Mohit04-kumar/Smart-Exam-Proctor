@@ -1,14 +1,8 @@
 {% extends "base.html" %}
-{% block title %}Smart Exam Proctor | Enterprise AI Exam Integrity{% endblock %}
+{% block title %}Smart Exam Proctor | Student Project{% endblock %}
 {% block body_class %}landing-body{% endblock %}
 
 {% block content %}
-<div class="ambient-canvas" aria-hidden="true">
-    <span class="ambient-ribbon ribbon-a"></span>
-    <span class="ambient-ribbon ribbon-b"></span>
-    <span class="ambient-grid"></span>
-</div>
-
 <nav class="landing-nav">
     <a class="brand-lockup" href="{{ url_for('index') }}">Smart Exam Proctor</a>
     <div class="nav-actions">
@@ -19,17 +13,17 @@
 
 <main class="hero-shell">
     <section class="hero-copy animate-in reveal">
-        <p class="eyebrow">Final year project build</p>
-        <h1>Smart Exam Proctor</h1>
-        <p class="hero-lede">A polished Flask, OpenCV, MediaPipe, YOLO, and face-recognition platform for secure online assessments, live monitoring, risk scoring, and audit-ready evidence.</p>
+        <p class="eyebrow">Final year project</p>
+        <h1>Online Exam Proctoring System</h1>
+        <p class="hero-lede">A Flask-based exam portal with student login, device checks, live monitoring, admin review, and report generation. The interface is kept simple so the flow is easy to explain during a project demo.</p>
         <div class="hero-actions">
             <a class="btn btn-primary btn-lg" href="{{ url_for('auth.login') }}">
                 <i class="bi bi-box-arrow-in-right"></i>
-                Enter Platform
+                Open demo
             </a>
             <a class="btn btn-ghost btn-lg" href="{{ url_for('auth.register') }}">
                 <i class="bi bi-person-plus"></i>
-                Student Signup
+                Student signup
             </a>
         </div>
     </section>
@@ -40,7 +34,7 @@
                 <div class="preview-camera">
                     <div class="face-frame"></div>
                     <span class="scan-line"></span>
-                    <strong>Live Identity</strong>
+                    <strong>Camera Preview</strong>
                 </div>
                 <div class="preview-card">
                     <span>Risk Score</span>
@@ -61,97 +55,53 @@
 </main>
 
 <section class="feature-band animate-in reveal">
-    <article><i class="bi bi-camera-video"></i><strong>AI Monitoring</strong><span>Face, gaze, object, browser, and audio signals.</span></article>
-    <article><i class="bi bi-graph-up-arrow"></i><strong>Analytics</strong><span>Dashboards, risk trends, evidence, and exports.</span></article>
-    <article><i class="bi bi-lock"></i><strong>Security</strong><span>RBAC, CSRF, JWT APIs, secure uploads, and logs.</span></article>
+    <article><i class="bi bi-camera-video"></i><strong>Monitoring</strong><span>Camera, browser, audio, and activity checks.</span></article>
+    <article><i class="bi bi-graph-up-arrow"></i><strong>Dashboard</strong><span>Student progress, admin summaries, and report exports.</span></article>
+    <article><i class="bi bi-lock"></i><strong>Access Control</strong><span>Separate student and admin flows with protected forms.</span></article>
 </section>
 
 <section class="landing-stats reveal" aria-label="Project statistics">
-    <article>
-        <strong class="stat-number" data-count="6">0</strong>
-        <span>AI checks</span>
-    </article>
-    <article>
-        <strong class="stat-number" data-count="36">0</strong>
-        <span>Routes</span>
-    </article>
-    <article>
-        <strong class="stat-number" data-count="4">0</strong>
-        <span>Smoke tests</span>
-    </article>
-    <article>
-        <strong class="stat-number" data-count="100">0</strong>
-        <span>Responsive</span>
-    </article>
+    <article><strong class="stat-number" data-count="6">0</strong><span>Checks</span></article>
+    <article><strong class="stat-number" data-count="36">0</strong><span>Routes</span></article>
+    <article><strong class="stat-number" data-count="4">0</strong><span>Smoke tests</span></article>
+    <article><strong class="stat-number" data-count="100">0</strong><span>Mobile ready</span></article>
 </section>
 
 <section class="flow-section reveal">
     <div class="section-kicker">
         <p class="eyebrow">How it works</p>
-        <h2>From login to report in one secure flow</h2>
+        <h2>From login to report in one clear flow</h2>
     </div>
     <div class="flow-grid">
-        <article><span>01</span><i class="bi bi-person-check"></i><strong>Authenticate</strong><p>Students and admins enter through role-aware secure sessions.</p></article>
+        <article><span>01</span><i class="bi bi-person-check"></i><strong>Login</strong><p>Students and admins enter through separate role-based sessions.</p></article>
         <article><span>02</span><i class="bi bi-pc-display"></i><strong>Device Check</strong><p>Camera, microphone, browser, and environment readiness are validated.</p></article>
-        <article><span>03</span><i class="bi bi-camera-video"></i><strong>Live Exam</strong><p>The exam interface tracks fullscreen, face, gaze, audio, and objects.</p></article>
-        <article><span>04</span><i class="bi bi-file-earmark-bar-graph"></i><strong>Report</strong><p>Scores, warnings, screenshots, and CSV evidence are available instantly.</p></article>
+        <article><span>03</span><i class="bi bi-camera-video"></i><strong>Live Exam</strong><p>The exam page tracks fullscreen, camera status, audio, and activity warnings.</p></article>
+        <article><span>04</span><i class="bi bi-file-earmark-bar-graph"></i><strong>Report</strong><p>Scores, warnings, screenshots, and CSV exports are available after submission.</p></article>
     </div>
 </section>
 
 <section class="showcase-section reveal">
     <div class="showcase-copy">
-        <p class="eyebrow">Student startup mindset</p>
-        <h2>Designed for demos, built for real proctoring.</h2>
-        <p>This final-year build focuses on clarity: readable dashboards, evidence-ready snapshots, and a smooth exam workflow that feels dependable in front of a reviewer.</p>
-
-        <div class="flow-grid" style="grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.9rem; margin-top: 1.25rem;">
-            <article style="min-height: 0; padding: 1.1rem; border-radius: 14px; background: var(--panel);">
-                <i class="bi bi-people" style="margin: 0 0 0.75rem; width: 3rem; height: 3rem;"></i>
-                <strong style="margin: 0;">My team</strong>
-                <p style="margin: 0;">Frontend, backend, and AI modules that work together as a small startup pipeline.</p>
+        <p class="eyebrow">Project notes</p>
+        <h2>Simple screens, complete workflow.</h2>
+        <p>This final-year build focuses on clarity: readable dashboards, evidence snapshots, and a smooth exam workflow that is easy to present in front of a reviewer.</p>
+        <div class="mini-card-grid">
+            <article>
+                <i class="bi bi-people"></i>
+                <strong>Team work</strong>
+                <p>Frontend, backend, and monitoring modules are connected into one working project.</p>
             </article>
-            <article style="min-height: 0; padding: 1.1rem; border-radius: 14px; background: var(--panel);">
-                <i class="bi bi-person-workspace" style="margin: 0 0 0.75rem; width: 3rem; height: 3rem;"></i>
-                <strong style="margin: 0;">About me</strong>
-                <p style="margin: 0;">I care about usability—so the UI stays readable, responsive, and review-ready.</p>
+            <article>
+                <i class="bi bi-person-workspace"></i>
+                <strong>Usability focus</strong>
+                <p>The UI stays readable, responsive, and review-ready.</p>
             </article>
-        </div>
-
-        <div class="hero-actions" style="margin-top: 1.5rem;">
-            <a class="btn btn-primary btn-lg" href="{{ url_for('auth.login') }}">
-                <i class="bi bi-box-arrow-in-right"></i>
-                Launch demo
-            </a>
-            <a class="btn btn-ghost btn-lg" href="#projects" aria-label="Jump to portfolio">
-                <i class="bi bi-diagram-3"></i>
-                View portfolio
-            </a>
         </div>
     </div>
-
     <div class="testimonial-stack">
-        <article><i class="bi bi-shuffle"></i><strong>Important projects</strong><span>Secure online assessment UI, proctoring evidence capture, and report analytics for quick review.</span></article>
-        <article><i class="bi bi-speedometer2"></i><strong>Portfolio highlights</strong><span>Light-mode readable dashboards, interactive exam controls, and evidence-ready snapshots for audit trails.</span></article>
+        <article><i class="bi bi-shuffle"></i><strong>Main modules</strong><span>Online assessment UI, evidence capture, and report analytics for quick review.</span></article>
+        <article><i class="bi bi-speedometer2"></i><strong>Project highlights</strong><span>Readable dashboards, interactive exam controls, and snapshot review screens.</span></article>
     </div>
-</section>
-
-<section class="landing-stats reveal" aria-label="Portfolio quick facts" id="projects" style="margin-top: -1.5rem;">
-    <article>
-        <strong class="stat-number" data-count="12">0</strong>
-        <span>UI components</span>
-    </article>
-    <article>
-        <strong class="stat-number" data-count="9">0</strong>
-        <span>AI checks</span>
-    </article>
-    <article>
-        <strong class="stat-number" data-count="24">0</strong>
-        <span>Review screens</span>
-    </article>
-    <article>
-        <strong class="stat-number" data-count="7">0</strong>
-        <span>Prototype iterations</span>
-    </article>
 </section>
 
 <footer class="landing-footer reveal">

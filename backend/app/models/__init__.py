@@ -19,6 +19,7 @@ class User(UserMixin, db.Model):
 
     id = db.Column(db.Integer, primary_key=True)
     username = db.Column(db.String(80), unique=True, nullable=False, index=True)
+    roll_number = db.Column(db.String(80), unique=True, nullable=True, index=True)
     password_hash = db.Column(db.String(255), nullable=False)
     role = db.Column(db.String(20), nullable=False, index=True)
     full_name = db.Column(db.String(160), nullable=False)
@@ -29,6 +30,9 @@ class User(UserMixin, db.Model):
 
     email_verified = db.Column(db.Boolean, nullable=False, default=False)
     profile_image = db.Column(db.String(255), nullable=True)
+    image_path = db.Column(db.String(255), nullable=True)
+    verification_status = db.Column(db.String(32), nullable=False, default="pending")
+    warning_count = db.Column(db.Integer, nullable=False, default=0)
     status = db.Column(db.String(20), nullable=False, default="active")
     last_login_at = db.Column(db.String(32), nullable=True)
     updated_at = db.Column(db.String(32), nullable=True)
@@ -144,6 +148,8 @@ class CheatingLog(db.Model):
     screenshot_path = db.Column(db.String(255), nullable=True)
     metadata_json = db.Column(db.Text, nullable=False, default="{}")
     risk_score = db.Column(db.Float, nullable=False, default=0)
+    warning_level = db.Column(db.Integer, nullable=False, default=1)
+    score_delta = db.Column(db.Float, nullable=False, default=0)
 
     user = db.relationship("User", lazy="joined")
     exam = db.relationship("Exam", back_populates="logs")
@@ -175,6 +181,8 @@ class ActivityLog(db.Model):
     activity = db.Column(db.String(120), nullable=False, index=True)
     timestamp = db.Column(db.String(32), nullable=False, default=utc_now)
     metadata_json = db.Column(db.Text, nullable=False, default="{}")
+    confidence_score = db.Column(db.Float, nullable=False, default=0)
+    remarks = db.Column(db.Text, nullable=True)
 
     user = db.relationship("User", lazy="joined")
     exam = db.relationship("Exam", lazy="joined")

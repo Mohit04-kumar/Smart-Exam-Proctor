@@ -17,10 +17,12 @@ from app.services.dashboard_service import (
     serialize_log,
 )
 from app.services.exam_service import get_exam_for_student, get_exam_by_id, submit_exam
+from app.services.identity_service import validate_live_face, verify_live_identity
 from app.services.proctor_service import (
     analyze_gaze_calibration,
     get_proctor_score,
     process_proctor_frame,
+    record_browser_proctor_event,
     save_gaze_calibration,
 )
 from app.services.user_service import authenticate_user, get_user_by_id
@@ -45,6 +47,36 @@ def token():
     return jsonify({"access_token": access_token, "role": user.role, "user_id": user.id})
 
 
+@api_bp.route("/auth/face-validate", methods=["POST"])
+def auth_face_validate():
+    payload = request.get_json(silent=True) or {}
+    image_data = payload.get("image")
+    challenge = payload.get("challenge")
+    if not image_data:
+        return jsonify({"error": "image is required"}), 400
+    try:
+        return jsonify(validate_live_face(str(image_data), str(challenge) if challenge else None))
+    except Exception as exc:
+        return jsonify({"error": str(exc)}), 400
+
+
+@api_bp.route("/identity/verify", methods=["POST"])
+def identity_verify():
+    user = _api_user("student")
+    if not user:
+        return jsonify({"error": "authentication required"}), 401
+    payload = request.get_json(silent=True) or {}
+    image_data = payload.get("image")
+    challenge = payload.get("challenge")
+    if not image_data:
+        return jsonify({"error": "image is required"}), 400
+    try:
+        finalize = bool(payload.get("finalize", True))
+        return jsonify(verify_live_identity(user, str(image_data), str(challenge) if challenge else None, finalize=finalize))
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
+
+
 @api_bp.route("/proctor/frame", methods=["POST"])
 def proctor_frame():
     user = _api_user("student")
@@ -64,6 +96,30 @@ def proctor_frame():
     try:
         result = process_proctor_frame(user, exam, payload)
     except Exception as exc:
+        return jsonify({"error": str(exc)}), 400
+
+    return jsonify(result)
+
+
+@api_bp.route("/proctor/browser-event", methods=["POST"])
+def proctor_browser_event():
+    user = _api_user("student")
+    if not user:
+        return jsonify({"error": "authentication required"}), 401
+
+    payload = request.get_json(silent=True) or {}
+    exam_id = int(payload.get("exam_id") or 0)
+    event_type = str(payload.get("event_type", "")).strip()
+    if not exam_id or not event_type:
+        return jsonify({"error": "exam_id and event_type are required"}), 400
+
+    exam = get_exam_by_id(exam_id)
+    if not exam or exam.user_id != user.id or exam.status != "in_progress":
+        return jsonify({"error": "invalid exam"}), 403
+
+    try:
+        result = record_browser_proctor_event(user, exam, payload)
+    except ValueError as exc:
         return jsonify({"error": str(exc)}), 400
 
     return jsonify(result)

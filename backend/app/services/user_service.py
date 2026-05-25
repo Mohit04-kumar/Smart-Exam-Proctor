@@ -18,15 +18,34 @@ def get_student_by_id(user_id: int) -> Optional[User]:
 
 
 def find_user_by_username_and_role(username: str, role: str = "student") -> Optional[User]:
-    return User.query.filter_by(username=username, role=role).first()
+    identifier = username.strip().lower()
+    return User.query.filter(
+        User.role == role,
+        or_(
+            User.username == identifier,
+            User.email == identifier,
+            User.roll_number == identifier,
+        ),
+    ).first()
 
 
 def find_user_by_identifier(identifier: str) -> Optional[User]:
-    return User.query.filter(or_(User.email == identifier, User.username == identifier)).first()
+    identifier = identifier.strip().lower()
+    return User.query.filter(
+        or_(User.email == identifier, User.username == identifier, User.roll_number == identifier)
+    ).first()
 
 
 def is_username_available(username: str, exclude_user_id: int | None = None) -> bool:
     query = User.query.filter_by(username=username)
+    if exclude_user_id:
+        query = query.filter(User.id != exclude_user_id)
+    return query.first() is None
+
+
+def is_roll_number_available(roll_number: str, exclude_user_id: int | None = None) -> bool:
+    normalized = roll_number.strip().lower()
+    query = User.query.filter(or_(User.roll_number == normalized, User.username == normalized))
     if exclude_user_id:
         query = query.filter(User.id != exclude_user_id)
     return query.first() is None
@@ -46,13 +65,24 @@ def authenticate_user(username: str, password: str, role: str = "student") -> Op
     return user
 
 
-def register_student(full_name: str, username: str, email: str, password: str) -> User:
+def register_student(
+    full_name: str,
+    username: str,
+    email: str,
+    password: str,
+    *,
+    roll_number: str | None = None,
+) -> User:
+    normalized_roll = (roll_number or username).strip().lower()
     user = User(
-        username=username,
+        username=normalized_roll,
+        roll_number=normalized_roll,
         role="student",
         full_name=full_name,
         email=email,
         email_verified=False,
+        verification_status="pending",
+        warning_count=0,
         status="active",
         created_at=utc_now(),
     )

@@ -1,0 +1,67 @@
+/* Light-mode readability overrides for badges/tables.
+   Kept separate to minimize risk; imported via base.html.
+*/
+
+[data-theme="light"] {
+    --text-strong: #1f2937;
+    --text-muted: #64748b;
+}
+
+[data-theme="light"] .badge {
+    border-radius: 999px;
+    font-weight: 800;
+    padding: 0.45rem 0.65rem;
+    border: 1px solid rgba(15, 23, 42, 0.08);
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+    color: var(--text-strong) !important;
+}
+
+[data-theme="light"] .badge.text-bg-success {
+    background-color: rgba(82, 210, 115, 0.14) !important;
+    color: #065f2c !important;
+    border-color: rgba(82, 210, 115, 0.35) !important;
+}
+
+[data-theme="light"] .badge.text-bg-danger {
+    background-color: rgba(255, 95, 126, 0.14) !important;
+    color: #9f1239 !important;
+    border-color: rgba(255, 95, 126, 0.35) !important;
+}
+
+[data-theme="light"] .table.dashboard-table {
+    --bs-table-bg: transparent;
+    --bs-table-color: #0f172a;
+    --bs-table-border-color: rgba(30, 55, 105, 0.14);
+}
+
+[data-theme="light"] .dashboard-table thead th {
+    color: #334155;
+    opacity: 1;
+}
+
+[data-theme="light"] .dashboard-table td,
+[data-theme="light"] .dashboard-table th {
+    color: #0f172a;
+    border-color: rgba(30, 55, 105, 0.12) !important;
+    vertical-align: middle;
+}
+
+[data-theme="light"] .log-item p,
+[data-theme="light"] .log-item small,
+[data-theme="light"] .report-row small,
+[data-theme="light"] .empty-state,
+[data-theme="light"] .snapshot-card small {
+    color: #475569 !important;
+    opacity: 1 !important;
+}
+
+[data-theme="light"] .log-item:hover,
+[data-theme="light"] .report-row:hover {
+    background: #eef2ff !important;
+    border-color: #bfdbfe !important;
+}
+
+[data-theme="light"] .snapshot-card {
+    border-color: rgba(30, 55, 105, 0.18) !important;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04) !important;
+}

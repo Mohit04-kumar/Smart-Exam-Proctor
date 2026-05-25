@@ -7,6 +7,7 @@ from dotenv import load_dotenv
 
 
 BASE_DIR = Path(__file__).resolve().parent
+ROOT_DIR = BASE_DIR.parent
 ROOT_ENV_FILE = BASE_DIR.parent / ".env"
 BACKEND_ENV_FILE = BASE_DIR / ".env"
 
@@ -16,16 +17,32 @@ elif BACKEND_ENV_FILE.exists():
     load_dotenv(BACKEND_ENV_FILE)
 
 
+def resolve_runtime_path(value: str | None, default: Path) -> str:
+    path = Path(value) if value else default
+    if not path.is_absolute():
+        path = ROOT_DIR / path
+    return str(path)
+
+
+def resolve_database_uri(value: str | None) -> str:
+    uri = value or f"sqlite:///{(BASE_DIR / 'database' / 'proctoring.db').as_posix()}"
+    sqlite_prefix = "sqlite:///"
+    if not uri.startswith(sqlite_prefix) or uri == "sqlite:///:memory:":
+        return uri
+
+    database_path = Path(uri[len(sqlite_prefix):])
+    if not database_path.is_absolute():
+        database_path = ROOT_DIR / database_path
+    return f"sqlite:///{database_path.as_posix()}"
+
+
 class Config:
     """Application configuration loaded from environment variables."""
 
     SECRET_KEY = os.getenv("SECRET_KEY", "dev-change-this-secret-key")
     JWT_SECRET_KEY = os.getenv("JWT_SECRET_KEY", SECRET_KEY)
 
-    SQLALCHEMY_DATABASE_URI = os.getenv(
-        "DATABASE_URL",
-        f"sqlite:///{(BASE_DIR / 'database' / 'proctoring.db').as_posix()}",
-    )
+    SQLALCHEMY_DATABASE_URI = resolve_database_uri(os.getenv("DATABASE_URL"))
     SQLALCHEMY_TRACK_MODIFICATIONS = False
 
     SESSION_COOKIE_HTTPONLY = True
@@ -36,14 +53,16 @@ class Config:
     WTF_CSRF_TIME_LIMIT = None
 
     MAX_CONTENT_LENGTH = int(os.getenv("MAX_CONTENT_LENGTH", str(12 * 1024 * 1024)))
-    UPLOAD_FOLDER = os.getenv("UPLOAD_FOLDER", str(BASE_DIR / "uploads"))
-    PROFILE_UPLOAD_FOLDER = os.getenv(
-        "PROFILE_UPLOAD_FOLDER", str(BASE_DIR / "app" / "static" / "uploads" / "profiles")
+    UPLOAD_FOLDER = resolve_runtime_path(os.getenv("UPLOAD_FOLDER"), BASE_DIR / "uploads")
+    PROFILE_UPLOAD_FOLDER = resolve_runtime_path(
+        os.getenv("PROFILE_UPLOAD_FOLDER"),
+        BASE_DIR / "app" / "static" / "uploads" / "profiles",
     )
-    SCREENSHOT_FOLDER = os.getenv(
-        "SCREENSHOT_FOLDER", str(BASE_DIR / "app" / "static" / "screenshots")
+    SCREENSHOT_FOLDER = resolve_runtime_path(
+        os.getenv("SCREENSHOT_FOLDER"),
+        BASE_DIR / "app" / "static" / "screenshots",
     )
-    MODEL_FOLDER = os.getenv("MODEL_FOLDER", str(BASE_DIR / "models"))
+    MODEL_FOLDER = resolve_runtime_path(os.getenv("MODEL_FOLDER"), BASE_DIR / "models")
 
     MAIL_SERVER = os.getenv("MAIL_SERVER")
     MAIL_PORT = int(os.getenv("MAIL_PORT", "587"))

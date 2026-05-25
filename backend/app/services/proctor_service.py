@@ -4,6 +4,7 @@ import json
 from typing import Any
 
 import numpy as np
+from flask import current_app
 from app.ai_modules import ProctoringEngine
 from app.ai_modules.webcam import decode_base64_image, save_frame_screenshot
 from app.extensions import db
@@ -14,13 +15,91 @@ from app.services.exam_service import update_exam_risk
 proctor_engine = ProctoringEngine()
 
 
+def _sync_engine_config() -> None:
+    proctor_engine.cooldown_seconds = max(
+        4,
+        int(current_app.config.get("PROCTOR_EVENT_COOLDOWN_SECONDS", proctor_engine.cooldown_seconds)),
+    )
+
+
 def _should_log_event(user_id: int, exam_id: int, event: dict[str, Any]) -> bool:
     if event.get("severity") == "info":
+        return False
+    if int(event.get("warning_level", 1) or 1) < 1:
         return False
     return True
 
 
+def _persist_proctor_events(
+    user: User,
+    exam: Exam,
+    events: list[dict[str, Any]],
+    risk_score: float,
+    frame: np.ndarray | None = None,
+) -> tuple[list[dict[str, Any]], str | None]:
+    logged_events: list[dict[str, Any]] = []
+    screenshot_path: str | None = None
+
+    for event in events:
+        if not _should_log_event(user.id, exam.id, event):
+            continue
+
+        warning_level = int(event.get("warning_level", 1) or 1)
+        event_screenshot_path = None
+        if frame is not None and (warning_level >= 2 or event.get("severity") in {"high", "critical"}):
+            event_screenshot_path = save_frame_screenshot(frame, user.id, exam.id, event.get("event_type", "event"))
+            screenshot_path = event_screenshot_path
+            db.session.add(
+                Screenshot(
+                    user_id=user.id,
+                    exam_id=exam.id,
+                    path=event_screenshot_path,
+                    reason=event.get("event_type", "event"),
+                    timestamp=utc_now(),
+                )
+            )
+
+        db.session.add(
+            CheatingLog(
+                user_id=user.id,
+                exam_id=exam.id,
+                event_type=event.get("event_type", "unknown"),
+                severity=event.get("severity", "low"),
+                confidence=float(event.get("confidence", 0.0) or 0.0),
+                message=event.get("message", ""),
+                timestamp=utc_now(),
+                screenshot_path=event_screenshot_path,
+                metadata_json=json.dumps(event.get("metadata", {})),
+                risk_score=float(risk_score or 0.0),
+                warning_level=warning_level,
+                score_delta=float(event.get("score_delta", 0.0) or 0.0),
+            )
+        )
+        log_activity(
+            user.id,
+            f"proctor_{event.get('event_type', 'unknown')}",
+            exam_id=exam.id,
+            metadata={
+                "severity": event.get("severity", "low"),
+                "warning_level": warning_level,
+                "score_delta": event.get("score_delta", 0.0),
+                "risk_score": risk_score,
+            },
+        )
+        logged_events.append(event)
+
+    if logged_events:
+        user.warning_count = int(user.warning_count or 0) + sum(
+            1 for event in logged_events if int(event.get("warning_level", 1) or 1) >= 2
+        )
+        user.updated_at = utc_now()
+
+    db.session.commit()
+    return logged_events, screenshot_path
+
+
 def process_proctor_frame(user: User, exam: Exam, payload: dict[str, Any]) -> dict[str, Any]:
+    _sync_engine_config()
     image_data = payload.get("image")
     if not image_data:
         raise ValueError("image is required")
@@ -49,43 +128,13 @@ def process_proctor_frame(user: User, exam: Exam, payload: dict[str, Any]) -> di
         calibration=calibration,
     )
 
-    logged_events: list[dict[str, Any]] = []
-    screenshot_path: str | None = None
-    for event in result.get("events", []):
-        if not _should_log_event(user.id, exam.id, event):
-            continue
-
-        event_screenshot_path = None
-        if event.get("severity") in {"high", "critical"}:
-            event_screenshot_path = save_frame_screenshot(frame, user.id, exam.id, event.get("event_type", "event"))
-            screenshot_path = event_screenshot_path
-            db.session.add(
-                Screenshot(
-                    user_id=user.id,
-                    exam_id=exam.id,
-                    path=event_screenshot_path,
-                    reason=event.get("event_type", "event"),
-                    timestamp=utc_now(),
-                )
-            )
-
-        db.session.add(
-            CheatingLog(
-                user_id=user.id,
-                exam_id=exam.id,
-                event_type=event.get("event_type", "unknown"),
-                severity=event.get("severity", "low"),
-                confidence=float(event.get("confidence", 0.0) or 0.0),
-                message=event.get("message", ""),
-                timestamp=utc_now(),
-                screenshot_path=event_screenshot_path,
-                metadata_json=json.dumps(event.get("metadata", {})),
-                risk_score=float(result.get("cheating_score", 0.0) or 0.0),
-            )
-        )
-        logged_events.append(event)
-
-    db.session.commit()
+    logged_events, screenshot_path = _persist_proctor_events(
+        user,
+        exam,
+        result.get("events", []),
+        float(result.get("cheating_score", 0.0) or 0.0),
+        frame=frame,
+    )
     update_exam_risk(
         exam,
         float(result.get("cheating_score", 0.0) or 0.0),
@@ -94,6 +143,28 @@ def process_proctor_frame(user: User, exam: Exam, payload: dict[str, Any]) -> di
 
     result["logged_events"] = logged_events
     result["screenshot_path"] = screenshot_path
+    return result
+
+
+def record_browser_proctor_event(user: User, exam: Exam, payload: dict[str, Any]) -> dict[str, Any]:
+    _sync_engine_config()
+    event_type = str(payload.get("event_type", "")).strip()
+    metadata = payload.get("metadata") if isinstance(payload.get("metadata"), dict) else {}
+    metadata = {
+        **metadata,
+        "fullscreen": bool(payload.get("fullscreen", False)),
+        "visibility_state": str(payload.get("visibility_state", "")),
+        "tab_switch_count": int(payload.get("tab_switch_count", 0) or 0),
+    }
+    result = proctor_engine.record_browser_event(user.id, exam.id, event_type, metadata)
+    logged_events, _screenshot_path = _persist_proctor_events(
+        user,
+        exam,
+        result.get("events", []),
+        float(result.get("cheating_score", 0.0) or 0.0),
+    )
+    update_exam_risk(exam, float(result.get("cheating_score", 0.0) or 0.0))
+    result["logged_events"] = logged_events
     return result
 
 

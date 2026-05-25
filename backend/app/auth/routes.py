@@ -8,10 +8,12 @@ from app.services.user_service import (
     find_user_by_identifier,
     get_user_by_id,
     is_email_available,
+    is_roll_number_available,
     is_username_available,
     record_user_login,
     register_student,
 )
+from app.services.identity_service import clear_identity_session, enroll_live_face
 from app.services.audit_service import log_activity
 from app.services.email_service import (
     clear_reset_token,
@@ -29,10 +31,12 @@ auth_bp = Blueprint("auth", __name__)
 @auth_bp.route("/login", methods=["GET", "POST"])
 def login():
     if current_user.is_authenticated:
-        return redirect(url_for("admin.dashboard" if current_user.role == "admin" else "student.dashboard"))
+        if current_user.role == "admin":
+            return redirect(url_for("admin.dashboard"))
+        return redirect(url_for("student.face_verification"))
 
     if request.method == "POST":
-        username = request.form.get("username", "").strip()
+        username = request.form.get("identifier", request.form.get("username", "")).strip().lower()
         password = request.form.get("password", "")
         role = request.form.get("role", "student")
         remember = bool(request.form.get("remember"))
@@ -44,7 +48,10 @@ def login():
         login_user(user, remember=remember)
         record_user_login(user)
         log_activity(user.id, "login", metadata={"role": user.role, "ip": request_ip()})
-        return redirect(url_for("admin.dashboard" if user.role == "admin" else "student.dashboard"))
+        if user.role == "student":
+            clear_identity_session()
+            return redirect(url_for("student.face_verification"))
+        return redirect(url_for("admin.dashboard"))
 
     return render_template("auth/login.html")
 
@@ -56,25 +63,44 @@ def register():
 
     if request.method == "POST":
         full_name = request.form.get("full_name", "").strip()
-        username = request.form.get("username", "").strip()
+        roll_number = request.form.get("roll_number", request.form.get("username", "")).strip().lower()
         email = request.form.get("email", "").strip().lower()
         password = request.form.get("password", "")
         confirm_password = request.form.get("confirm_password", "")
-        if not all([full_name, username, email, password]):
+        face_image = request.form.get("face_image", "")
+        if not all([full_name, roll_number, email, password, face_image]):
             flash("All fields are required.", "danger")
             return render_template("auth/register.html")
         if password != confirm_password:
             flash("Passwords do not match.", "danger")
             return render_template("auth/register.html")
-        if not is_username_available(username):
-            flash("That username is already registered.", "danger")
+        if not is_roll_number_available(roll_number) or not is_username_available(roll_number):
+            flash("That roll number is already registered.", "danger")
             return render_template("auth/register.html")
         if not is_email_available(email):
             flash("That email is already registered.", "danger")
             return render_template("auth/register.html")
 
-        user = register_student(full_name, username, email, password)
-        log_activity(user.id, "student_registered", metadata={"ip": request_ip()})
+        user = None
+        try:
+            user = register_student(full_name, roll_number, email, password, roll_number=roll_number)
+            enrollment = enroll_live_face(user, face_image, roll_number)
+        except ValueError as exc:
+            if user is not None:
+                from app.extensions import db
+
+                db.session.delete(user)
+                db.session.commit()
+            flash(str(exc), "danger")
+            return render_template("auth/register.html")
+
+        log_activity(
+            user.id,
+            "student_registered",
+            metadata={"ip": request_ip(), "face_quality": enrollment.get("confidence", 0)},
+            confidence_score=float(enrollment.get("confidence", 0) or 0),
+            remarks="Student registered with live webcam face capture.",
+        )
         send_verification_email(user)
         flash("Account created. Check your email, or logs/app.log in development, to verify it.", "success")
         return redirect(url_for("auth.login"))

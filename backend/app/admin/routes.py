@@ -1,9 +1,13 @@
 from __future__ import annotations
 
-from flask import Blueprint, Response, flash, redirect, render_template, request, url_for
+from pathlib import Path
+
+from flask import Blueprint, Response, current_app, flash, redirect, render_template, request, url_for
 from flask_login import current_user
 
 from ..ai_modules.webcam import local_camera_stream
+from ..extensions import db
+from ..models import Screenshot
 from ..services.audit_service import log_activity
 from ..services.dashboard_service import (
     candidate_summary,
@@ -191,16 +195,38 @@ def snapshots():
 @admin_bp.route("/admin/snapshots/<int:screenshot_id>/delete", methods=["POST"])
 @admin_required
 def delete_snapshot(screenshot_id: int):
-    screenshot = Screenshot.query.get(screenshot_id)
+    screenshot = db.session.get(Screenshot, screenshot_id)
     if not screenshot:
         flash("Snapshot not found.", "danger")
         return redirect(url_for("admin.snapshots"))
 
+    stored_path = screenshot.path
     db.session.delete(screenshot)
     db.session.commit()
+    _delete_snapshot_file(stored_path)
     log_activity(current_user.id, "snapshot_deleted", metadata={"screenshot_id": screenshot_id})
     flash("Snapshot deleted.", "success")
     return redirect(request.referrer or url_for("admin.snapshots"))
+
+
+def _delete_snapshot_file(stored_path: str) -> None:
+    static_folder = current_app.static_folder
+    if not static_folder or not stored_path:
+        return
+
+    static_root = Path(static_folder).resolve()
+    file_path = (static_root / stored_path).resolve()
+    try:
+        file_path.relative_to(static_root)
+    except ValueError:
+        current_app.logger.warning("Skipped snapshot delete outside static folder: %s", stored_path)
+        return
+
+    if file_path.is_file():
+        try:
+            file_path.unlink()
+        except OSError as exc:
+            current_app.logger.warning("Unable to delete snapshot file %s: %s", stored_path, exc)
 
 
 

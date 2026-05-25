@@ -6,10 +6,9 @@
 <main class="auth-shell">
     <section class="auth-panel glass-panel">
         <a class="brand-lockup mb-4" href="{{ url_for('index') }}">
-            <span class="brand-mark"><i class="bi bi-shield-lock"></i></span>
             <span>Smart Exam Proctor</span>
         </a>
-        <p class="eyebrow">Secure access</p>
+        <p class="eyebrow">Project login</p>
         <h1>Sign in</h1>
         <form method="post" class="stack-form">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -20,8 +19,8 @@
                 <label class="btn" for="adminRole"><i class="bi bi-person-gear"></i> Admin</label>
             </div>
             <label>
-                <span>Username</span>
-                <input class="form-control form-control-lg" name="username" autocomplete="username" required>
+                <span>Email or roll number</span>
+                <input class="form-control form-control-lg" name="identifier" autocomplete="username" required>
             </label>
             <label>
                 <span>Password</span>
@@ -47,10 +46,10 @@
     </section>
     <section class="auth-visual">
         <div class="security-stack">
-            <div><i class="bi bi-person-bounding-box"></i><span>Face verification</span></div>
-            <div><i class="bi bi-phone"></i><span>Object detection</span></div>
-            <div><i class="bi bi-soundwave"></i><span>Audio anomaly checks</span></div>
-            <div><i class="bi bi-window-fullscreen"></i><span>Fullscreen guard</span></div>
+            <div><i class="bi bi-camera-video"></i><span>Camera check</span></div>
+            <div><i class="bi bi-person-check"></i><span>Student identity</span></div>
+            <div><i class="bi bi-clipboard-data"></i><span>Exam records</span></div>
+            <div><i class="bi bi-file-earmark-text"></i><span>Reports</span></div>
         </div>
     </section>
 </main>

@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Cheating Logs | Smart Exam Proctor{% endblock %}
+{% block title %}Warning Logs | Smart Exam Proctor{% endblock %}
 
 {% block content %}
 <div class="dashboard-layout">
@@ -13,13 +13,13 @@
         <a class="sidebar-logout" href="{{ url_for('auth.logout') }}"><i class="bi bi-box-arrow-left"></i> Logout</a>
     </aside>
     <main class="dashboard-main">
-        <header class="dashboard-header"><div><p class="eyebrow">Evidence stream</p><h1>Cheating detection logs</h1></div></header>
+        <header class="dashboard-header"><div><p class="eyebrow">Evidence stream</p><h1>Warning logs</h1></div></header>
         <section class="panel-block">
             <div class="log-list wide">
                 {% for log in logs %}
                 <a class="log-item severity-{{ log.severity }}" href="{{ url_for('student.report', exam_id=log.exam_id) if log.exam_id else '#' }}">
-                    <div><strong>{{ log.event_type.replace("_", " ").title() }}</strong><p>{{ log.message }}</p><small>{{ log.user.full_name }} - {{ log.timestamp }}</small></div>
-                    <span>{{ "%.0f"|format(log.confidence * 100) }}%</span>
+                    <div><strong>{{ log.event_type.replace("_", " ").title() }}</strong><p>{{ log.message }}</p><small>{{ log.user.full_name }} - {{ log.timestamp }} - Level {{ log.warning_level }} - +{{ "%.0f"|format(log.score_delta) }}</small></div>
+                    <span>{{ "%.0f"|format(log.risk_score) }}%</span>
                 </a>
                 {% else %}<p class="empty-state">No warnings logged yet.</p>{% endfor %}
             </div>

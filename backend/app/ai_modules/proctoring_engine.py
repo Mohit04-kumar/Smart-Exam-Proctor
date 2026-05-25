@@ -12,34 +12,95 @@ from .yolo_detector import YOLODetector
 
 
 class ProctoringEngine:
-    """Combines face, eye, object, audio, and browser signals into a risk score."""
+    """Combines face, eye, object, audio, and browser signals into a risk score.
 
-    EVENT_WEIGHTS = {
-        "no_face": 12,
-        "multiple_person": 28,
-        "head_looking_left": 7,
-        "head_looking_right": 7,
-        "head_looking_up": 8,
-        "head_looking_down": 7,
-        "eye_away": 6,
-        "frequent_eye_away": 14,
-        "mobile_phone": 32,
-        "book_detected": 22,
-        "paper_detected": 20,
-        "electronic_device": 16,
-        "talking_detected": 10,
-        "audio_noise": 16,
-        "fullscreen_exit": 18,
-        "tab_switch": 24,
-        "page_hidden": 20,
-        "identity_mismatch": 34,
+    The engine treats detector output as behavioral signals first. Normal human
+    movement has to persist for a short window before it becomes an alert.
+    Browser/security violations and high-confidence prohibited objects are scored
+    immediately.
+    """
+
+    HEAD_EVENTS = {
+        "head_looking_left",
+        "head_looking_right",
+        "head_looking_up",
+        "head_looking_down",
     }
+    GAZE_EVENTS = {"eye_away", "frequent_eye_away"}
+    OBJECT_EVENTS = {"mobile_phone", "book_detected", "paper_detected", "electronic_device"}
+    BROWSER_EVENTS = {"fullscreen_exit", "tab_switch", "page_hidden"}
 
-    def __init__(self) -> None:
+    SCORE_POINTS = {
+        "no_face": 8,
+        "multiple_person": 10,
+        "sustained_head_away": 5,
+        "sustained_gaze_away": 5,
+        "mobile_phone": 15,
+        "book_detected": 12,
+        "paper_detected": 10,
+        "electronic_device": 8,
+        "talking_detected": 6,
+        "audio_noise": 8,
+        "fullscreen_exit": 20,
+        "tab_switch": 20,
+        "page_hidden": 18,
+        "identity_mismatch": 25,
+        "multi_factor_suspicion": 18,
+    }
+    WARNING_LEVELS = {
+        "no_face": 2,
+        "multiple_person": 3,
+        "sustained_head_away": 1,
+        "sustained_gaze_away": 1,
+        "mobile_phone": 3,
+        "book_detected": 2,
+        "paper_detected": 2,
+        "electronic_device": 2,
+        "talking_detected": 1,
+        "audio_noise": 2,
+        "fullscreen_exit": 3,
+        "tab_switch": 3,
+        "page_hidden": 3,
+        "identity_mismatch": 3,
+        "multi_factor_suspicion": 3,
+    }
+    CONFIDENCE_FLOORS = {
+        "sustained_head_away": 0.62,
+        "sustained_gaze_away": 0.60,
+        "talking_detected": 0.64,
+        "audio_noise": 0.62,
+        "mobile_phone": 0.58,
+        "book_detected": 0.60,
+        "paper_detected": 0.60,
+        "electronic_device": 0.62,
+        "multiple_person": 0.74,
+        "identity_mismatch": 0.72,
+    }
+    TIME_THRESHOLDS = {
+        "no_face": 2.0,
+        "multiple_person": 1.0,
+        "sustained_head_away": 5.0,
+        "sustained_gaze_away": 5.0,
+        "talking_detected": 3.0,
+        "audio_noise": 2.5,
+        "mobile_phone": 0.0,
+        "book_detected": 1.0,
+        "paper_detected": 1.0,
+        "electronic_device": 1.5,
+        "fullscreen_exit": 0.0,
+        "tab_switch": 0.0,
+        "page_hidden": 0.0,
+        "identity_mismatch": 0.0,
+        "multi_factor_suspicion": 0.0,
+    }
+    SIGNAL_STALE_SECONDS = 1.8
+
+    def __init__(self, cooldown_seconds: int = 12) -> None:
         self.face_tracker = FaceTracker()
         self.eye_tracker = EyeTracker()
         self.yolo_detector = YOLODetector()
         self.state: defaultdict[str, dict[str, Any]] = defaultdict(self._new_state)
+        self.cooldown_seconds = max(4, int(cooldown_seconds or 12))
 
     def process_frame(
         self,
@@ -55,10 +116,10 @@ class ProctoringEngine:
     ) -> dict[str, Any]:
         key = f"{user_id}:{exam_id or 'none'}"
         state = self.state[key]
-        events: list[dict[str, Any]] = []
+        raw_events: list[dict[str, Any]] = []
 
         face_result = self.face_tracker.analyze(frame)
-        events.extend(face_result.get("events", []))
+        raw_events.extend(face_result.get("events", []))
 
         eye_result = {
             "gaze_direction": "unknown",
@@ -70,39 +131,38 @@ class ProctoringEngine:
             eye_result = self.eye_tracker.analyze(
                 face_result["landmarks"], frame.shape, calibration=calibration
             )
-            events.extend(eye_result["events"])
+            raw_events.extend(eye_result["events"])
 
         identity_result = self._identity_check(frame, reference_encoding, state)
         if identity_result.get("event"):
-            events.append(identity_result["event"])
+            raw_events.append(identity_result["event"])
 
         object_result = self.yolo_detector.analyze(frame)
-        events.extend(object_result.get("events", []))
-        events.extend(self._browser_events(fullscreen, visibility_state, tab_switch_count, state))
-        events.extend(self._audio_events(audio_noise_level))
+        raw_events.extend(object_result.get("events", []))
+        raw_events.extend(self._browser_events(fullscreen, visibility_state, tab_switch_count, state))
+        raw_events.extend(self._audio_events(audio_noise_level))
 
-        normalized_events = [self._normalize_event(event) for event in events]
-        for event in normalized_events:
+        scored_events, score_delta = self._evaluate_behavior(raw_events, state)
+        for event in scored_events:
             state["counts"][event["event_type"]] += 1
             state["recent_events"].append(
                 {
                     "event_type": event["event_type"],
                     "severity": event["severity"],
+                    "warning_level": event.get("warning_level", 1),
+                    "score_delta": event.get("score_delta", 0),
                     "timestamp": datetime.utcnow().isoformat(timespec="seconds"),
                 }
             )
 
-        frame_risk = self._score_events(normalized_events)
-        historical_risk = min(
-            55.0,
-            sum(self.EVENT_WEIGHTS.get(k, 5) * min(v, 6) for k, v in state["counts"].items()) * 0.18,
-        )
-        state["score"] = round(min(100.0, max(state["score"] * 0.96, frame_risk + historical_risk)), 2)
+        state["score"] = round(min(100.0, state["score"] + score_delta), 2)
 
         return {
-            "events": normalized_events,
+            "events": scored_events,
             "cheating_score": state["score"],
+            "score_delta": round(score_delta, 2),
             "warning_counts": dict(state["counts"]),
+            "behavior": self._behavior_snapshot(state),
             "face": {
                 "available": face_result.get("available", False),
                 "present": face_result.get("face_present", False),
@@ -122,6 +182,38 @@ class ProctoringEngine:
             "identity": identity_result,
             "audio": {"noise_level": round(float(audio_noise_level or 0), 4)},
             "recent_events": list(state["recent_events"]),
+        }
+
+    def record_browser_event(
+        self,
+        user_id: int,
+        exam_id: int | None,
+        event_type: str,
+        metadata: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
+        key = f"{user_id}:{exam_id or 'none'}"
+        state = self.state[key]
+        metadata = metadata or {}
+        browser_event = self._manual_browser_event(event_type, metadata, state)
+        scored_events, score_delta = self._evaluate_behavior([browser_event], state)
+        for event in scored_events:
+            state["counts"][event["event_type"]] += 1
+            state["recent_events"].append(
+                {
+                    "event_type": event["event_type"],
+                    "severity": event["severity"],
+                    "warning_level": event.get("warning_level", 1),
+                    "score_delta": event.get("score_delta", 0),
+                    "timestamp": datetime.utcnow().isoformat(timespec="seconds"),
+                }
+            )
+        state["score"] = round(min(100.0, state["score"] + score_delta), 2)
+        return {
+            "events": scored_events,
+            "cheating_score": state["score"],
+            "score_delta": round(score_delta, 2),
+            "warning_counts": dict(state["counts"]),
+            "behavior": self._behavior_snapshot(state),
         }
 
     def get_score(self, user_id: int, exam_id: int | None) -> float:
@@ -147,6 +239,7 @@ class ProctoringEngine:
                     "severity": "high",
                     "confidence": 0.94,
                     "message": "Candidate exited fullscreen mode.",
+                    "metadata": {"source": "frame_state"},
                 }
             )
         if visibility_state != "visible":
@@ -156,6 +249,7 @@ class ProctoringEngine:
                     "severity": "high",
                     "confidence": 0.95,
                     "message": "Exam tab is no longer visible.",
+                    "metadata": {"visibility_state": visibility_state, "source": "frame_state"},
                 }
             )
         previous_count = state.get("tab_switch_count", 0)
@@ -167,9 +261,37 @@ class ProctoringEngine:
                     "severity": "critical",
                     "confidence": 0.98,
                     "message": "Tab switch or window focus loss detected.",
+                    "metadata": {"tab_switch_count": tab_switch_count, "source": "frame_state"},
                 }
             )
         return events
+
+    def _manual_browser_event(
+        self,
+        event_type: str,
+        metadata: dict[str, Any],
+        state: dict[str, Any],
+    ) -> dict[str, Any]:
+        if event_type not in self.BROWSER_EVENTS and event_type != "window_blur":
+            raise ValueError("unsupported browser security event")
+        normalized_type = "tab_switch" if event_type == "window_blur" else event_type
+        if normalized_type == "tab_switch":
+            incoming_count = int(metadata.get("tab_switch_count") or 0)
+            state["tab_switch_count"] = max(state.get("tab_switch_count", 0), incoming_count)
+        messages = {
+            "fullscreen_exit": "Candidate exited fullscreen mode.",
+            "page_hidden": "Exam tab is no longer visible.",
+            "tab_switch": "Tab switch or window focus loss detected.",
+        }
+        severities = {"fullscreen_exit": "high", "page_hidden": "high", "tab_switch": "critical"}
+        confidence = {"fullscreen_exit": 0.96, "page_hidden": 0.96, "tab_switch": 0.98}
+        return {
+            "event_type": normalized_type,
+            "severity": severities[normalized_type],
+            "confidence": confidence[normalized_type],
+            "message": messages[normalized_type],
+            "metadata": {**metadata, "source": "browser_event"},
+        }
 
     def _audio_events(self, audio_noise_level: float) -> list[dict[str, Any]]:
         if float(audio_noise_level or 0) < 0.38:
@@ -194,12 +316,209 @@ class ProctoringEngine:
             "metadata": event.get("metadata", {}),
         }
 
-    def _score_events(self, events: list[dict[str, Any]]) -> float:
-        score = 0.0
-        for event in events:
-            weight = self.EVENT_WEIGHTS.get(event["event_type"], 5)
-            score += weight * max(event["confidence"], 0.4)
-        return min(100.0, round(score, 2))
+    def _evaluate_behavior(
+        self,
+        raw_events: list[dict[str, Any]],
+        state: dict[str, Any],
+    ) -> tuple[list[dict[str, Any]], float]:
+        now = datetime.utcnow().timestamp()
+        normalized_events = [self._normalize_event(event) for event in raw_events]
+        scored_events: list[dict[str, Any]] = []
+        active_signals: set[str] = set()
+
+        for event in normalized_events:
+            scored_event = self._evaluate_single_event(event, state, now, active_signals)
+            if scored_event:
+                scored_events.append(scored_event)
+
+        multi_factor_event = self._multi_factor_event(normalized_events, state, now)
+        if multi_factor_event:
+            scored_event = self._evaluate_single_event(multi_factor_event, state, now, active_signals)
+            if scored_event:
+                scored_events.append(scored_event)
+
+        self._retire_inactive_signals(state, active_signals, now)
+        score_delta = sum(float(event.get("score_delta", 0.0) or 0.0) for event in scored_events)
+        return scored_events, score_delta
+
+    def _evaluate_single_event(
+        self,
+        event: dict[str, Any],
+        state: dict[str, Any],
+        now: float,
+        active_signals: set[str],
+    ) -> dict[str, Any] | None:
+        policy = self._policy_for(event)
+        if policy is None:
+            return None
+
+        output_type = policy["event_type"]
+        confidence_floor = self.CONFIDENCE_FLOORS.get(output_type, 0.55)
+        if float(event["confidence"]) < confidence_floor:
+            return None
+
+        signal_key = policy["signal"]
+        active_signals.add(signal_key)
+        duration = self._touch_signal(state, signal_key, now)
+        threshold = self.TIME_THRESHOLDS.get(output_type, 0.0)
+        if duration < threshold:
+            return None
+
+        cooldown_remaining = self._cooldown_remaining(state, output_type, now)
+        if cooldown_remaining > 0:
+            return None
+
+        state["last_warning_at"][output_type] = now
+        score_delta = float(self.SCORE_POINTS.get(output_type, 4))
+        warning_level = int(self.WARNING_LEVELS.get(output_type, 1))
+        severity = policy.get("severity", event["severity"])
+        if warning_level >= 3:
+            severity = "critical"
+        elif warning_level == 2 and severity == "medium":
+            severity = "high"
+
+        metadata = dict(event.get("metadata", {}))
+        metadata.update(
+            {
+                "duration_seconds": round(duration, 2),
+                "threshold_seconds": threshold,
+                "signal": signal_key,
+                "source_event_type": event["event_type"],
+            }
+        )
+        return {
+            "event_type": output_type,
+            "severity": severity,
+            "confidence": event["confidence"],
+            "message": policy.get("message") or self._message_for(output_type, event),
+            "warning_level": warning_level,
+            "score_delta": score_delta,
+            "cooldown_seconds": self.cooldown_seconds,
+            "metadata": metadata,
+        }
+
+    def _policy_for(self, event: dict[str, Any]) -> dict[str, Any] | None:
+        event_type = str(event.get("event_type", "unknown"))
+        if event_type in self.HEAD_EVENTS:
+            return {
+                "event_type": "sustained_head_away",
+                "signal": "head_away",
+                "severity": "medium",
+                "message": "Candidate has kept their head away from the screen.",
+            }
+        if event_type in self.GAZE_EVENTS:
+            return {
+                "event_type": "sustained_gaze_away",
+                "signal": "gaze_away",
+                "severity": "medium",
+                "message": "Candidate has looked away from the screen continuously.",
+            }
+        if event_type in self.SCORE_POINTS:
+            return {
+                "event_type": event_type,
+                "signal": event_type,
+                "severity": event.get("severity", "medium"),
+                "message": event.get("message"),
+            }
+        return None
+
+    def _touch_signal(self, state: dict[str, Any], signal_key: str, now: float) -> float:
+        started_at = state["signal_started_at"].get(signal_key)
+        if started_at is None:
+            started_at = now
+            state["signal_started_at"][signal_key] = started_at
+        state["signal_last_seen_at"][signal_key] = now
+        return max(0.0, now - started_at)
+
+    def _retire_inactive_signals(
+        self,
+        state: dict[str, Any],
+        active_signals: set[str],
+        now: float,
+    ) -> None:
+        for signal_key, last_seen_at in list(state["signal_last_seen_at"].items()):
+            if signal_key in active_signals:
+                continue
+            if now - float(last_seen_at) >= self.SIGNAL_STALE_SECONDS:
+                state["signal_last_seen_at"].pop(signal_key, None)
+                state["signal_started_at"].pop(signal_key, None)
+
+    def _cooldown_remaining(self, state: dict[str, Any], event_type: str, now: float) -> float:
+        last_warning_at = float(state["last_warning_at"].get(event_type, 0.0) or 0.0)
+        if last_warning_at <= 0:
+            return 0.0
+        return max(0.0, self.cooldown_seconds - (now - last_warning_at))
+
+    def _multi_factor_event(
+        self,
+        events: list[dict[str, Any]],
+        state: dict[str, Any],
+        now: float,
+    ) -> dict[str, Any] | None:
+        head_duration = self._signal_duration(state, "head_away", now)
+        gaze_duration = self._signal_duration(state, "gaze_away", now)
+        object_events = [
+            event
+            for event in events
+            if event["event_type"] in self.OBJECT_EVENTS
+            and event["confidence"] >= self.CONFIDENCE_FLOORS.get(event["event_type"], 0.60)
+        ]
+        if head_duration < 1.5 or gaze_duration < 1.5 or not object_events:
+            return None
+        confidence = max(event["confidence"] for event in object_events)
+        labels = [event["event_type"] for event in object_events]
+        return {
+            "event_type": "multi_factor_suspicion",
+            "severity": "critical",
+            "confidence": min(0.99, max(0.82, confidence)),
+            "message": "Multiple suspicious indicators occurred together.",
+            "metadata": {
+                "head_away_seconds": round(head_duration, 2),
+                "gaze_away_seconds": round(gaze_duration, 2),
+                "object_events": labels,
+            },
+        }
+
+    def _signal_duration(self, state: dict[str, Any], signal_key: str, now: float) -> float:
+        last_seen_at = state["signal_last_seen_at"].get(signal_key)
+        started_at = state["signal_started_at"].get(signal_key)
+        if started_at is None or last_seen_at is None:
+            return 0.0
+        if now - float(last_seen_at) >= self.SIGNAL_STALE_SECONDS:
+            return 0.0
+        return max(0.0, now - float(started_at))
+
+    def _message_for(self, event_type: str, event: dict[str, Any]) -> str:
+        messages = {
+            "no_face": "No face has been visible for the allowed threshold.",
+            "multiple_person": "More than one person has remained visible.",
+            "mobile_phone": "Mobile phone detected near the candidate.",
+            "book_detected": "Book or notebook detected near the candidate.",
+            "paper_detected": "Paper detected near the candidate.",
+            "electronic_device": "Additional electronic device detected.",
+            "talking_detected": "Sustained mouth movement suggests possible talking.",
+            "audio_noise": "Elevated microphone noise persisted during the exam.",
+            "fullscreen_exit": "Candidate exited fullscreen mode.",
+            "tab_switch": "Tab switch or window focus loss detected.",
+            "page_hidden": "Exam tab is no longer visible.",
+            "identity_mismatch": "Candidate face does not match the stored identity reference.",
+            "multi_factor_suspicion": "Multiple suspicious indicators occurred together.",
+        }
+        return messages.get(event_type, event.get("message", "Suspicious event detected."))
+
+    def _behavior_snapshot(self, state: dict[str, Any]) -> dict[str, Any]:
+        now = datetime.utcnow().timestamp()
+        active = {
+            signal: round(self._signal_duration(state, signal, now), 2)
+            for signal in state["signal_started_at"]
+            if self._signal_duration(state, signal, now) > 0
+        }
+        cooldowns = {
+            event_type: round(remaining, 2)
+            for event_type in self.SCORE_POINTS
+            if (remaining := self._cooldown_remaining(state, event_type, now)) > 0
+        }
+        return {"active_signals": active, "cooldowns": cooldowns}
 
     def _identity_check(
         self,
@@ -234,6 +553,9 @@ class ProctoringEngine:
             "recent_events": deque(maxlen=30),
             "score": 0.0,
             "tab_switch_count": 0,
+            "signal_started_at": {},
+            "signal_last_seen_at": {},
+            "last_warning_at": {},
             "last_identity_check": 0.0,
             "identity_result": {"available": False, "verified": None, "event": None},
         }

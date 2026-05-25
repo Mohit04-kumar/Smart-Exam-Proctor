@@ -16,11 +16,11 @@
         <section class="panel-block">
             <div class="table-responsive">
                 <table class="table dashboard-table align-middle">
-                    <thead><tr><th>User</th><th>Activity</th><th>Exam</th><th>Timestamp</th></tr></thead>
+                    <thead><tr><th>User</th><th>Activity</th><th>Exam</th><th>Confidence</th><th>Remarks</th><th>Timestamp</th></tr></thead>
                     <tbody>
                         {% for item in activity %}
-                        <tr><td>{{ item.user.full_name }}</td><td>{{ item.activity.replace("_", " ").title() }}</td><td>{{ item.exam_id or "-" }}</td><td>{{ item.timestamp }}</td></tr>
-                        {% else %}<tr><td colspan="4" class="text-center text-secondary">No audit events yet.</td></tr>{% endfor %}
+                        <tr><td>{{ item.user.full_name }}</td><td>{{ item.activity.replace("_", " ").title() }}</td><td>{{ item.exam_id or "-" }}</td><td>{{ "%.0f"|format(item.confidence_score or 0) }}%</td><td>{{ item.remarks or "-" }}</td><td>{{ item.timestamp }}</td></tr>
+                        {% else %}<tr><td colspan="6" class="text-center text-secondary">No audit events yet.</td></tr>{% endfor %}
                     </tbody>
                 </table>
             </div>

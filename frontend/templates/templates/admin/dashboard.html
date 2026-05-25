@@ -18,7 +18,7 @@
         <header class="dashboard-header">
             <div>
                 <h1>Proctoring Dashboard</h1>
-                <p class="muted-paragraph">Monitor exam activity, alerts, and candidate behavior from one secure console.</p>
+                <p class="muted-paragraph">Monitor exam activity, alerts, and candidate behavior from one clear console.</p>
             </div>
         </header>
         <section class="dashboard-grid animate-in">
@@ -28,7 +28,7 @@
                 <div class="status-grid">
                     <div class="status-chip success"><i class="bi bi-camera-video"></i> Live stream ready</div>
                     <div class="status-chip warning"><i class="bi bi-clock-history"></i> Refreshes automatically</div>
-                    <div class="status-chip info"><i class="bi bi-shield-lock"></i> Secure preview only</div>
+                    <div class="status-chip info"><i class="bi bi-lock"></i> Secure preview only</div>
                 </div>
             </div>
             <div class="panel-block">
@@ -72,7 +72,7 @@
 
         <section class="dashboard-grid animate-in">
             <div class="panel-block">
-                <div class="section-title"><h2>Suspicious Activity Logs</h2><span>Live audit stream</span></div>
+                <div class="section-title"><h2>Activity Logs</h2><span>Live audit stream</span></div>
                 <div class="log-list" id="liveLogList">
                     {% for log in logs %}
                     <div class="log-item severity-{{ log.severity }}"><div><strong>{{ log.event_type.replace("_", " ").title() }}</strong><p>{{ log.message }}</p><small>{{ log.user.full_name }} - {{ log.timestamp }}</small></div><span>{{ "%.0f"|format(log.confidence * 100) }}%</span></div>

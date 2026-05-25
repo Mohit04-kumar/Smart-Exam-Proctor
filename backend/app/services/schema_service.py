@@ -80,8 +80,12 @@ DEFAULT_QUESTIONS = [
 
 SQLITE_ALTER_COLUMNS = {
     "users": {
+        "roll_number": "TEXT",
         "email_verified": "INTEGER NOT NULL DEFAULT 0",
         "profile_image": "TEXT",
+        "image_path": "TEXT",
+        "verification_status": "TEXT NOT NULL DEFAULT 'pending'",
+        "warning_count": "INTEGER NOT NULL DEFAULT 0",
         "status": "TEXT NOT NULL DEFAULT 'active'",
         "last_login_at": "TEXT",
         "updated_at": "TEXT",
@@ -99,6 +103,12 @@ SQLITE_ALTER_COLUMNS = {
     },
     "cheating_logs": {
         "risk_score": "REAL NOT NULL DEFAULT 0",
+        "warning_level": "INTEGER NOT NULL DEFAULT 1",
+        "score_delta": "REAL NOT NULL DEFAULT 0",
+    },
+    "activity_logs": {
+        "confidence_score": "REAL NOT NULL DEFAULT 0",
+        "remarks": "TEXT",
     },
 }
 
@@ -120,6 +130,10 @@ def ensure_schema(app: Flask) -> None:
             db.session.execute(text(f"ALTER TABLE {table} ADD COLUMN {column} {definition}"))
 
     db.session.execute(text("UPDATE users SET status = 'active' WHERE status IS NULL OR status = ''"))
+    db.session.execute(text("UPDATE users SET roll_number = username WHERE roll_number IS NULL OR roll_number = ''"))
+    db.session.execute(
+        text("UPDATE users SET verification_status = 'pending' WHERE verification_status IS NULL OR verification_status = ''")
+    )
     db.session.execute(
         text(
             "UPDATE users SET email_verified = 1 "
@@ -133,6 +147,7 @@ def seed_default_data(app: Flask) -> None:
     if User.query.filter_by(username=app.config["DEFAULT_ADMIN_USERNAME"]).first() is None:
         admin = User(
             username=app.config["DEFAULT_ADMIN_USERNAME"],
+            roll_number=app.config["DEFAULT_ADMIN_USERNAME"],
             role="admin",
             full_name="System Administrator",
             email="admin@example.com",
@@ -146,6 +161,7 @@ def seed_default_data(app: Flask) -> None:
     if User.query.filter_by(username=app.config["DEFAULT_STUDENT_USERNAME"]).first() is None:
         student = User(
             username=app.config["DEFAULT_STUDENT_USERNAME"],
+            roll_number=app.config["DEFAULT_STUDENT_USERNAME"],
             role="student",
             full_name="Demo Student",
             email="student@example.com",

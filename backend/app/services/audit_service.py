@@ -12,6 +12,8 @@ def log_activity(
     activity: str,
     exam_id: int | None = None,
     metadata: dict[str, Any] | None = None,
+    confidence_score: float | None = None,
+    remarks: str | None = None,
 ) -> ActivityLog:
     entry = ActivityLog(
         user_id=user_id,
@@ -19,6 +21,8 @@ def log_activity(
         activity=activity,
         timestamp=utc_now(),
         metadata_json=json.dumps(metadata or {}),
+        confidence_score=float(confidence_score or 0.0),
+        remarks=remarks,
     )
     db.session.add(entry)
     db.session.commit()

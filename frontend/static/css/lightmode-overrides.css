@@ -3,8 +3,8 @@
 */
 
 [data-theme="light"] {
-    --text-strong: #0f172a;
-    --text-muted: #4b5563;
+    --text-strong: #1f2937;
+    --text-muted: #64748b;
 }
 
 /* Bootstrap-like badges used in reports */
@@ -61,8 +61,8 @@
 /* Ensure list cards show hover contrast */
 [data-theme="light"] .log-item:hover,
 [data-theme="light"] .report-row:hover {
-    background: rgba(79, 70, 229, 0.06) !important;
-    border-color: rgba(79, 70, 229, 0.18) !important;
+    background: #eef2ff !important;
+    border-color: #bfdbfe !important;
 }
 
 /* Snapshot cards border clarity */

@@ -8,6 +8,7 @@
         <nav class="sidebar-nav">
             <a class="active" href="{{ url_for('student.dashboard') }}"><i class="bi bi-grid"></i> Dashboard</a>
             <a href="{{ url_for('student.device_check') }}"><i class="bi bi-pc-display"></i> Device Check</a>
+            <a href="{{ url_for('student.face_verification') }}"><i class="bi bi-person-check"></i> Face Verify</a>
             <a href="{{ url_for('student.profile') }}"><i class="bi bi-person"></i> Profile</a>
             <a href="#history"><i class="bi bi-clock-history"></i> History</a>
         </nav>
@@ -72,6 +73,13 @@
                             <span>Verify webcam, mic, and network</span>
                         </div>
                     </a>
+                    <a class="tool-card" href="{{ url_for('student.face_verification') }}">
+                        <i class="bi bi-person-check"></i>
+                        <div>
+                            <strong>Face verification</strong>
+                            <span>Pass live identity and liveness checks</span>
+                        </div>
+                    </a>
                     <a class="tool-card" href="{{ url_for('student.profile') }}">
                         <i class="bi bi-person-badge"></i>
                         <div>
@@ -101,18 +109,20 @@
             <div>
                 <p class="eyebrow">Active assessment</p>
                 <h2>{{ exam_template.title }}</h2>
-                <p>{{ exam_template.description or "Fullscreen, webcam, microphone, and AI proctoring are required before launch." }}</p>
+                <p>{{ exam_template.description or "Fullscreen, webcam, microphone, and monitoring checks are required before launch." }}</p>
                 <div class="launch-meta">
                     <span><i class="bi bi-clock"></i> {{ duration_minutes }} minutes</span>
                     <span><i class="bi bi-question-circle"></i> {{ exam_template.questions()|length }} questions</span>
+                    <span><i class="bi bi-person-check"></i> {{ current_user.verification_status.replace("_", " ").title() }}</span>
                     <span class="{{ 'text-success' if device_ready else 'text-warning' }}"><i class="bi bi-pc-display"></i> {{ 'Device ready' if device_ready else 'Device check needed' }}</span>
                 </div>
             </div>
             <div class="launch-actions">
                 <a class="btn btn-ghost" href="{{ url_for('student.device_check') }}"><i class="bi bi-pc-display"></i> Check Device</a>
+                <a class="btn btn-ghost" href="{{ url_for('student.face_verification') }}"><i class="bi bi-person-check"></i> Verify Face</a>
                 <form method="post" action="{{ url_for('student.start_exam') }}">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                    <button class="btn btn-primary btn-lg" type="submit"><i class="bi bi-play-fill"></i> Start Exam</button>
+                    <button class="btn btn-primary btn-lg" type="submit"><i class="bi bi-play-fill"></i> Start Secure Exam</button>
                 </form>
             </div>
         </section>
@@ -125,12 +135,12 @@
         </section>
 
         <section class="panel-block status-panel animate-in">
-            <div class="section-title"><h2>AI event highlights</h2><span>Most common warning categories from your exams</span></div>
+            <div class="section-title"><h2>Event highlights</h2><span>Most common warning categories from your exams</span></div>
             <div class="status-grid">
                 {% for event, count in student_metrics.event_counts.items() %}
                 <span class="status-chip info">{{ event.title() }}: {{ count }}</span>
                 {% else %}
-                <p class="empty-state">No AI events have been logged yet.</p>
+                <p class="empty-state">No warning events have been logged yet.</p>
                 {% endfor %}
             </div>
         </section>
@@ -141,7 +151,7 @@
                 <canvas id="studentScoreChart" height="180"></canvas>
             </div>
             <div class="panel-block chart-panel">
-                <div class="section-title"><h2>Warning overview</h2><span>Recent AI events by severity</span></div>
+                <div class="section-title"><h2>Warning overview</h2><span>Recent events by severity</span></div>
                 <canvas id="studentSeverityChart" height="180"></canvas>
             </div>
         </section>
@@ -162,12 +172,12 @@
             </div>
 
             <div class="panel-block">
-                <div class="section-title"><h2>Recent Warnings</h2><span>AI proctoring logs</span></div>
+                <div class="section-title"><h2>Recent Warnings</h2><span>Proctoring logs</span></div>
                 <div class="log-list">
                     {% for log in logs %}
                     <div class="log-item severity-{{ log.severity }}">
-                        <div><strong>{{ log.event_type.replace("_", " ").title() }}</strong><p>{{ log.message }}</p><small>{{ log.timestamp }}</small></div>
-                        <span>{{ "%.0f"|format(log.confidence * 100) }}%</span>
+                        <div><strong>{{ log.event_type.replace("_", " ").title() }}</strong><p>{{ log.message }}</p><small>{{ log.timestamp }} - Level {{ log.warning_level }}</small></div>
+                        <span>+{{ "%.0f"|format(log.score_delta) }}</span>
                     </div>
                     {% else %}
                     <p class="empty-state">No warnings logged for your account.</p>

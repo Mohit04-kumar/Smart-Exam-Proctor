@@ -35,11 +35,15 @@ def init_db() -> None:
             CREATE TABLE IF NOT EXISTS users (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 username TEXT NOT NULL UNIQUE,
+                roll_number TEXT UNIQUE,
                 password_hash TEXT NOT NULL,
                 role TEXT NOT NULL CHECK(role IN ('admin', 'student')),
                 full_name TEXT NOT NULL,
                 email TEXT,
                 face_encoding_json TEXT,
+                image_path TEXT,
+                verification_status TEXT NOT NULL DEFAULT 'pending',
+                warning_count INTEGER NOT NULL DEFAULT 0,
                 created_at TEXT NOT NULL
             );
 
@@ -70,6 +74,9 @@ def init_db() -> None:
                 timestamp TEXT NOT NULL,
                 screenshot_path TEXT,
                 metadata_json TEXT NOT NULL DEFAULT '{}',
+                risk_score REAL NOT NULL DEFAULT 0,
+                warning_level INTEGER NOT NULL DEFAULT 1,
+                score_delta REAL NOT NULL DEFAULT 0,
                 FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE,
                 FOREIGN KEY(exam_id) REFERENCES exams(id) ON DELETE SET NULL
             );
@@ -92,12 +99,24 @@ def init_db() -> None:
                 activity TEXT NOT NULL,
                 timestamp TEXT NOT NULL,
                 metadata_json TEXT NOT NULL DEFAULT '{}',
+                confidence_score REAL NOT NULL DEFAULT 0,
+                remarks TEXT,
                 FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE,
                 FOREIGN KEY(exam_id) REFERENCES exams(id) ON DELETE SET NULL
             );
             """
         )
         _ensure_column(conn, "users", "face_encoding_json", "TEXT")
+        _ensure_column(conn, "users", "roll_number", "TEXT")
+        _ensure_column(conn, "users", "image_path", "TEXT")
+        _ensure_column(conn, "users", "verification_status", "TEXT NOT NULL DEFAULT 'pending'")
+        _ensure_column(conn, "users", "warning_count", "INTEGER NOT NULL DEFAULT 0")
+        _ensure_column(conn, "activity_logs", "confidence_score", "REAL NOT NULL DEFAULT 0")
+        _ensure_column(conn, "activity_logs", "remarks", "TEXT")
+        conn.execute("UPDATE users SET roll_number = username WHERE roll_number IS NULL OR roll_number = ''")
+        _ensure_column(conn, "cheating_logs", "risk_score", "REAL NOT NULL DEFAULT 0")
+        _ensure_column(conn, "cheating_logs", "warning_level", "INTEGER NOT NULL DEFAULT 1")
+        _ensure_column(conn, "cheating_logs", "score_delta", "REAL NOT NULL DEFAULT 0")
         conn.commit()
     seed_default_users()
 
@@ -328,15 +347,19 @@ def log_cheating_event(
     message: str,
     screenshot_path: str | None = None,
     metadata: dict[str, Any] | None = None,
+    risk_score: float = 0.0,
+    warning_level: int = 1,
+    score_delta: float = 0.0,
 ) -> int:
     with closing(get_db_connection()) as conn:
         cursor = conn.execute(
             """
             INSERT INTO cheating_logs (
                 user_id, exam_id, event_type, severity, confidence,
-                message, timestamp, screenshot_path, metadata_json
+                message, timestamp, screenshot_path, metadata_json,
+                risk_score, warning_level, score_delta
             )
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 user_id,
@@ -348,6 +371,9 @@ def log_cheating_event(
                 utc_now(),
                 screenshot_path,
                 json.dumps(metadata or {}),
+                risk_score,
+                warning_level,
+                score_delta,
             ),
         )
         conn.commit()
@@ -374,14 +400,18 @@ def log_activity(
     activity: str,
     exam_id: int | None = None,
     metadata: dict[str, Any] | None = None,
+    confidence_score: float = 0.0,
+    remarks: str | None = None,
 ) -> None:
     with closing(get_db_connection()) as conn:
         conn.execute(
             """
-            INSERT INTO activity_logs (user_id, exam_id, activity, timestamp, metadata_json)
-            VALUES (?, ?, ?, ?, ?)
+            INSERT INTO activity_logs (
+                user_id, exam_id, activity, timestamp, metadata_json, confidence_score, remarks
+            )
+            VALUES (?, ?, ?, ?, ?, ?, ?)
             """,
-            (user_id, exam_id, activity, utc_now(), json.dumps(metadata or {})),
+            (user_id, exam_id, activity, utc_now(), json.dumps(metadata or {}), confidence_score, remarks),
         )
         conn.commit()
 

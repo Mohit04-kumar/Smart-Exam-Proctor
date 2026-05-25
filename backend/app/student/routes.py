@@ -16,6 +16,7 @@ from app.services.exam_service import (
     public_questions,
     report_dataframe,
 )
+from app.services.identity_service import identity_verified_for_session
 from app.services.student_service import get_exam_logs, get_student_dashboard_context
 from app.services.user_service import update_student_profile
 from app.utils.security import save_profile_image, student_required
@@ -79,6 +80,12 @@ def device_check():
     return render_template("student/device_check.html")
 
 
+@student_bp.route("/student/face-verification")
+@student_required
+def face_verification():
+    return render_template("student/face_verification.html")
+
+
 @student_bp.route("/student/device-check/complete", methods=["POST"])
 @student_required
 def complete_device_check():
@@ -91,6 +98,9 @@ def complete_device_check():
 @student_bp.route("/exam/start", methods=["POST"])
 @student_required
 def start_exam():
+    if not identity_verified_for_session(current_user):
+        flash("Complete live AI face verification before starting the exam.", "warning")
+        return redirect(url_for("student.face_verification"))
     if not session.get("device_check_passed"):
         flash("Complete the device check before starting your exam.", "warning")
         return redirect(url_for("student.device_check"))

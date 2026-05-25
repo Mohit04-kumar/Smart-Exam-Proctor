@@ -45,8 +45,16 @@ build/
 *.partial
 
 # Runtime screenshots
-app/static/screenshots/
-app/static/uploads/
+backend/app/static/screenshots/*
+!backend/app/static/screenshots/.gitkeep
+backend/app/static/uploads/*
+!backend/app/static/uploads/.gitkeep
+backend/app/static/uploads/profiles/*
+!backend/app/static/uploads/profiles/.gitkeep
+frontend/static/screenshots/
+frontend/static/uploads/
+backend/frontend/
+backend/backend/uploads/
 
 # Patch and archive artifacts
 patches/

@@ -1,9 +1,9 @@
 {% extends "base.html" %}
 {% block title %}Live Exam | Smart Exam Proctor{% endblock %}
-{% block body_class %}exam-body{% endblock %}
+{% block body_class %}exam-body secure-locked{% endblock %}
 
 {% block content %}
-<main class="exam-shell">
+<main class="exam-shell" id="examShell">
     <section class="exam-workspace">
         <header class="exam-topbar">
             <div><p class="eyebrow">Live proctored exam</p><h1>{{ exam.title }}</h1></div>
@@ -32,7 +32,7 @@
             <div class="webcam-overlay" id="webcamOverlay"><span>Initializing camera</span></div>
         </div>
         <div class="panel-block compact">
-            <div class="section-title"><h2>AI Signals</h2><span id="detectorStatus">Starting</span></div>
+            <div class="section-title"><h2>Monitoring Signals</h2><span id="detectorStatus">Starting</span></div>
             <div class="signal-grid">
                 <div><span>Face</span><strong id="faceSignal">--</strong></div>
                 <div><span>Head</span><strong id="headSignal">--</strong></div>
@@ -48,6 +48,27 @@
         </div>
     </aside>
 </main>
+
+<div class="secure-launch-overlay" id="secureLaunchOverlay" role="dialog" aria-modal="true" aria-labelledby="secureLaunchTitle">
+    <div class="secure-dialog">
+        <div class="secure-dialog-icon"><i class="bi bi-shield-lock"></i></div>
+        <p class="eyebrow">Secure proctoring</p>
+        <h2 id="secureLaunchTitle">Secure exam session</h2>
+        <p>Camera, fullscreen, timer, browser checks, and AI monitoring start together.</p>
+        <button class="btn btn-primary btn-lg" id="secureStartExam" type="button"><i class="bi bi-play-fill"></i> Start Secure Exam</button>
+        <small id="secureLaunchStatus">Ready</small>
+    </div>
+</div>
+
+<div class="security-violation-overlay" id="securityViolationOverlay" role="alertdialog" aria-modal="true" aria-labelledby="securityViolationTitle" hidden>
+    <div class="security-warning-dialog">
+        <div class="warning-pulse"><i class="bi bi-exclamation-octagon"></i></div>
+        <h2 id="securityViolationTitle">Warning!</h2>
+        <p id="securityViolationMessage">Tab switching is not allowed during the examination. Please stay focused on the exam screen.</p>
+        <div class="security-countdown"><span id="securityCountdown">10</span><small>seconds</small></div>
+        <button class="btn btn-danger btn-lg" id="resumeSecureExam" type="button" disabled><i class="bi bi-fullscreen"></i> Resume Exam</button>
+    </div>
+</div>
 {% endblock %}
 
 {% block scripts %}
@@ -58,8 +79,10 @@ window.EXAM_CONFIG = {
     durationSeconds: {{ duration_seconds }},
     submitUrl: "{{ url_for('api.submit_exam_api') }}",
     frameUrl: "{{ url_for('api.proctor_frame') }}",
+    browserEventUrl: "{{ url_for('api.proctor_browser_event') }}",
     reportUrl: "{{ url_for('student.report', exam_id=exam.id) }}",
-    frameIntervalMs: {{ config.PROCTOR_FRAME_INTERVAL_MS }}
+    frameIntervalMs: {{ config.PROCTOR_FRAME_INTERVAL_MS }},
+    warningLimit: 5
 };
 </script>
 <script src="{{ url_for('static', filename='js/exam.js') }}"></script>

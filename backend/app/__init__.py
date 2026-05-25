@@ -6,6 +6,7 @@ from pathlib import Path
 
 from flask import Flask, redirect, render_template, session, url_for
 from flask_wtf.csrf import CSRFError
+from jinja2 import ChoiceLoader, FileSystemLoader
 
 from config import CONFIG_BY_NAME, Config
 
@@ -17,12 +18,18 @@ from .services.user_service import get_user_by_id
 
 def create_app(config_object: type[Config] | None = None) -> Flask:
     frontend_templates = Path(__file__).resolve().parents[2] / "frontend" / "templates"
+    nested_templates = frontend_templates / "templates"
     app = Flask(
         __name__,
         template_folder=str(frontend_templates),
         static_folder="static",
         static_url_path="/static",
     )
+    template_loaders = [FileSystemLoader(str(frontend_templates))]
+    if nested_templates.is_dir():
+        template_loaders.append(FileSystemLoader(str(nested_templates)))
+    app.jinja_loader = ChoiceLoader(template_loaders)
+
     config_name = app.config.get("ENV") or "default"
     app.config.from_object(config_object or CONFIG_BY_NAME.get(config_name, CONFIG_BY_NAME["default"]))
 
@@ -97,7 +104,7 @@ def _register_context(app: Flask) -> None:
     def inject_layout_context() -> dict:
         return {
             "app_name": "Smart Exam Proctor",
-            "theme": session.get("theme", "dark"),
+            "theme": session.get("theme", "light"),
         }
 
 
@@ -133,6 +140,9 @@ def _register_errors(app: Flask) -> None:
 def _ensure_runtime_dirs(app: Flask) -> None:
     for key in ("UPLOAD_FOLDER", "PROFILE_UPLOAD_FOLDER", "SCREENSHOT_FOLDER"):
         Path(app.config[key]).mkdir(parents=True, exist_ok=True)
+    database_uri = app.config.get("SQLALCHEMY_DATABASE_URI", "")
+    if database_uri.startswith("sqlite:///") and database_uri != "sqlite:///:memory:":
+        Path(database_uri.replace("sqlite:///", "", 1)).parent.mkdir(parents=True, exist_ok=True)
     Path("logs").mkdir(parents=True, exist_ok=True)
     Path("database").mkdir(parents=True, exist_ok=True)
 

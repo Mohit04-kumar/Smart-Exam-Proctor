@@ -1,13 +1,10 @@
 {% extends "base.html" %}
-{% block title %}Smart Exam Proctor | Enterprise AI Exam Integrity{% endblock %}
+{% block title %}Smart Exam Proctor | Student Project{% endblock %}
 {% block body_class %}landing-body{% endblock %}
 
 {% block content %}
 <nav class="landing-nav">
-    <a class="brand-lockup" href="{{ url_for('index') }}">
-        <span class="brand-mark"><i class="bi bi-shield-check"></i></span>
-        <span>Smart Exam Proctor</span>
-    </a>
+    <a class="brand-lockup" href="{{ url_for('index') }}">Smart Exam Proctor</a>
     <div class="nav-actions">
         <a class="btn btn-ghost" href="{{ url_for('auth.login') }}">Login</a>
         <a class="btn btn-primary" href="{{ url_for('auth.register') }}">Register</a>
@@ -16,50 +13,30 @@
 
 <main class="hero-shell">
     <section class="hero-copy animate-in">
-        <p class="eyebrow">AI exam integrity platform</p>
-        <h1>Smart Exam Proctor</h1>
-        <p class="hero-lede">A production-ready Flask, OpenCV, MediaPipe, YOLO, and face-recognition platform for secure online assessments, live monitoring, risk scoring, and audit-ready evidence.</p>
+        <p class="eyebrow">Final year project</p>
+        <h1>Online Exam Proctoring System</h1>
+        <p class="hero-lede">A Flask-based exam portal with student login, device checks, live monitoring, admin review, and report generation.</p>
         <div class="hero-actions">
-            <a class="btn btn-primary btn-lg" href="{{ url_for('auth.login') }}">
-                <i class="bi bi-box-arrow-in-right"></i>
-                Enter Platform
-            </a>
-            <a class="btn btn-ghost btn-lg" href="{{ url_for('auth.register') }}">
-                <i class="bi bi-person-plus"></i>
-                Student Signup
-            </a>
+            <a class="btn btn-primary btn-lg" href="{{ url_for('auth.login') }}"><i class="bi bi-box-arrow-in-right"></i> Open demo</a>
+            <a class="btn btn-ghost btn-lg" href="{{ url_for('auth.register') }}"><i class="bi bi-person-plus"></i> Student signup</a>
         </div>
     </section>
     <section class="hero-product animate-in" aria-label="Platform preview">
         <div class="preview-window">
             <div class="preview-topbar"><span></span><span></span><span></span></div>
             <div class="preview-grid">
-                <div class="preview-camera">
-                    <div class="face-frame"></div>
-                    <span class="scan-line"></span>
-                    <strong>Live Identity</strong>
-                </div>
-                <div class="preview-card">
-                    <span>Risk Score</span>
-                    <strong>18%</strong>
-                    <i class="bi bi-activity"></i>
-                </div>
-                <div class="preview-card warning">
-                    <span>Warnings</span>
-                    <strong>3</strong>
-                    <i class="bi bi-exclamation-triangle"></i>
-                </div>
-                <div class="preview-table">
-                    <span></span><span></span><span></span><span></span>
-                </div>
+                <div class="preview-camera"><div class="face-frame"></div><span class="scan-line"></span><strong>Camera Preview</strong></div>
+                <div class="preview-card"><span>Risk Score</span><strong>18%</strong><i class="bi bi-activity"></i></div>
+                <div class="preview-card warning"><span>Warnings</span><strong>3</strong><i class="bi bi-exclamation-triangle"></i></div>
+                <div class="preview-table"><span></span><span></span><span></span><span></span></div>
             </div>
         </div>
     </section>
 </main>
 
 <section class="feature-band animate-in">
-    <article><i class="bi bi-camera-video"></i><strong>AI Monitoring</strong><span>Face, gaze, object, browser, and audio signals.</span></article>
-    <article><i class="bi bi-graph-up-arrow"></i><strong>Analytics</strong><span>Dashboards, risk trends, evidence, and exports.</span></article>
-    <article><i class="bi bi-lock"></i><strong>Security</strong><span>RBAC, CSRF, JWT APIs, secure uploads, and logs.</span></article>
+    <article><i class="bi bi-camera-video"></i><strong>Monitoring</strong><span>Camera, browser, audio, and activity checks.</span></article>
+    <article><i class="bi bi-graph-up-arrow"></i><strong>Dashboard</strong><span>Student progress, admin summaries, and report exports.</span></article>
+    <article><i class="bi bi-lock"></i><strong>Access Control</strong><span>Separate student and admin flows with protected forms.</span></article>
 </section>
 {% endblock %}

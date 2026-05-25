@@ -3,24 +3,49 @@
 {% block body_class %}auth-body{% endblock %}
 
 {% block content %}
-<main class="auth-shell compact-auth">
+<main class="auth-shell live-auth-shell">
     <section class="auth-panel glass-panel">
         <a class="brand-lockup mb-4" href="{{ url_for('index') }}">
-            <span class="brand-mark"><i class="bi bi-person-plus"></i></span>
             <span>Smart Exam Proctor</span>
         </a>
-        <p class="eyebrow">Student onboarding</p>
-        <h1>Create account</h1>
-        <form method="post" class="stack-form">
+        <p class="eyebrow">Student account</p>
+        <h1>Live registration</h1>
+        <form method="post" class="stack-form" id="liveRegisterForm">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="face_image" id="capturedFaceImage" required>
             <label><span>Full name</span><input class="form-control form-control-lg" name="full_name" required></label>
-            <label><span>Username</span><input class="form-control form-control-lg" name="username" autocomplete="username" required></label>
+            <label><span>Roll number</span><input class="form-control form-control-lg" name="roll_number" autocomplete="username" required></label>
             <label><span>Email</span><input class="form-control form-control-lg" name="email" type="email" autocomplete="email" required></label>
             <label><span>Password</span><input class="form-control form-control-lg" name="password" type="password" minlength="8" required></label>
             <label><span>Confirm password</span><input class="form-control form-control-lg" name="confirm_password" type="password" minlength="8" required></label>
-            <button class="btn btn-primary btn-lg w-100" type="submit"><i class="bi bi-check2-circle"></i> Create account</button>
+            <button class="btn btn-primary btn-lg w-100" id="createAccountBtn" type="submit" disabled><i class="bi bi-check2-circle"></i> Create account</button>
         </form>
         <div class="auth-foot"><span>Already registered?</span><a href="{{ url_for('auth.login') }}">Sign in</a></div>
     </section>
+    <section class="auth-panel glass-panel live-face-panel">
+        <div class="section-title">
+            <h2>Live face capture</h2>
+            <span id="faceCaptureConfidence">0%</span>
+        </div>
+        <div class="face-capture-stage">
+            <video id="registerFaceVideo" autoplay playsinline muted></video>
+            <canvas id="registerFaceCanvas" class="d-none"></canvas>
+            <div class="face-guide-ring"></div>
+            <div class="ai-scan-line"></div>
+            <div class="face-box" id="registerFaceBox"></div>
+            <div class="webcam-overlay"><span id="registerFaceGuide">Starting camera</span></div>
+        </div>
+        <div class="validation-grid">
+            <span id="faceRuleOne"><i class="bi bi-person"></i> One face</span>
+            <span id="faceRuleCenter"><i class="bi bi-bullseye"></i> Centered</span>
+            <span id="faceRuleLight"><i class="bi bi-brightness-high"></i> Lighting</span>
+            <span id="faceRuleBlur"><i class="bi bi-camera"></i> Sharp image</span>
+        </div>
+        <button class="btn btn-ghost w-100" id="captureLiveFace" type="button" disabled><i class="bi bi-camera"></i> Capture Valid Face</button>
+    </section>
 </main>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/live-registration.js') }}"></script>
 {% endblock %}

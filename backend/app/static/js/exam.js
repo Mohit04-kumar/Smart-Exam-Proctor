@@ -16,8 +16,14 @@ class ExamController {
     }
 
     bind() {
-        this.elements.previous.addEventListener("click", () => this.goTo(this.index - 1));
-        this.elements.next.addEventListener("click", () => this.goTo(this.index + 1));
+        this.elements.previous.addEventListener("click", (event) => {
+            event.preventDefault();
+            this.goTo(this.index - 1);
+        });
+        this.elements.next.addEventListener("click", (event) => {
+            event.preventDefault();
+            this.goTo(this.index + 1);
+        });
     }
 
     render() {
@@ -45,6 +51,7 @@ class ExamController {
             });
         });
         this.renderDots();
+        this.elements.options.scrollTop = 0;
         this.elements.previous.disabled = this.index === 0;
         this.elements.next.disabled = this.index === this.questions.length - 1;
     }

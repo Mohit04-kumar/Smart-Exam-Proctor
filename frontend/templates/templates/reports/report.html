@@ -23,7 +23,7 @@
         <section class="metric-grid" id="summary">
             <article class="metric-card"><span>Score</span><strong>{{ "%.1f"|format(exam.score_percent) }}%</strong><i class="bi bi-award"></i></article>
             <article class="metric-card"><span>Correct</span><strong>{{ exam.correct_answers }}/{{ exam.total_questions }}</strong><i class="bi bi-check-circle"></i></article>
-            <article class="metric-card"><span>AI Risk</span><strong>{{ "%.1f"|format(exam.cheating_score) }}%</strong><i class="bi bi-shield-exclamation"></i></article>
+            <article class="metric-card"><span>Risk</span><strong>{{ "%.1f"|format(exam.cheating_score) }}%</strong><i class="bi bi-exclamation-triangle"></i></article>
             <article class="metric-card"><span>Warnings</span><strong>{{ logs|length }}</strong><i class="bi bi-exclamation-octagon"></i></article>
         </section>
         <section class="panel-block" id="answers">
@@ -45,14 +45,14 @@
             </div>
         </section>
         <section class="panel-block" id="events">
-            <div class="section-title"><h2>Suspicious Activity Evidence</h2><span>Warnings and screenshots</span></div>
+            <div class="section-title"><h2>Activity Evidence</h2><span>Warnings and screenshots</span></div>
             <div class="log-list">
                 {% for log in logs %}
                 <div class="log-item severity-{{ log.severity }}">
                     <div>
                         <strong>{{ log.event_type.replace("_", " ").title() }}</strong>
                         <p>{{ log.message }}</p>
-                        <small>{{ log.timestamp }} - Confidence {{ "%.0f"|format(log.confidence * 100) }}%</small>
+                        <small>{{ log.timestamp }} - Confidence {{ "%.0f"|format(log.confidence * 100) }}% - Level {{ log.warning_level }} - +{{ "%.0f"|format(log.score_delta) }}</small>
                         {% if log.screenshot_path %}
                         <a class="screenshot-link" href="{{ url_for('static', filename=log.screenshot_path|static_path) }}" target="_blank"><i class="bi bi-image"></i> View screenshot</a>
                         {% endif %}

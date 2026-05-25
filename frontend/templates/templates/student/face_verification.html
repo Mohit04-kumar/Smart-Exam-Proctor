@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}AI Face Verification | Smart Exam Proctor{% endblock %}
+
+{% block content %}
+<div class="dashboard-layout verification-layout">
+    <aside class="sidebar glass-panel">
+        <a class="sidebar-brand" href="{{ url_for('student.dashboard') }}"><i class="bi bi-person-check"></i><span>Identity</span></a>
+        <nav class="sidebar-nav">
+            <a href="{{ url_for('student.dashboard') }}"><i class="bi bi-grid"></i> Dashboard</a>
+            <a class="active" href="{{ url_for('student.face_verification') }}"><i class="bi bi-person-check"></i> Face Verify</a>
+            <a href="{{ url_for('student.device_check') }}"><i class="bi bi-pc-display"></i> Device Check</a>
+        </nav>
+        <a class="sidebar-logout" href="{{ url_for('auth.logout') }}"><i class="bi bi-box-arrow-left"></i> Logout</a>
+    </aside>
+    <main class="dashboard-main">
+        <header class="dashboard-header">
+            <div><p class="eyebrow">Pre-exam identity</p><h1>Live AI verification</h1></div>
+            <span class="status-chip info" id="verificationStatus">Camera starting</span>
+        </header>
+
+        <section class="verification-grid">
+            <div class="panel-block live-face-panel">
+                <div class="section-title"><h2>Webcam verification</h2><span id="matchConfidence">0%</span></div>
+                <div class="face-capture-stage large">
+                    <video id="verifyFaceVideo" autoplay playsinline muted></video>
+                    <canvas id="verifyFaceCanvas" class="d-none"></canvas>
+                    <div class="face-guide-ring"></div>
+                    <div class="ai-scan-line"></div>
+                    <div class="face-box" id="verifyFaceBox"></div>
+                    <div class="webcam-overlay"><span id="verifyGuide">Align your face</span></div>
+                </div>
+            </div>
+            <div class="panel-block challenge-panel">
+                <div class="section-title"><h2>Liveness challenge</h2><span id="challengeProgress">0/4</span></div>
+                <div class="challenge-card">
+                    <i class="bi bi-cpu"></i>
+                    <strong id="challengeInstruction">Preparing challenge</strong>
+                    <span id="challengeDetail">Follow the instructions using your live webcam.</span>
+                </div>
+                <div class="validation-grid">
+                    <span id="verifyRuleFace"><i class="bi bi-person"></i> Single face</span>
+                    <span id="verifyRuleMatch"><i class="bi bi-person-bounding-box"></i> Identity match</span>
+                    <span id="verifyRuleLive"><i class="bi bi-lightning-charge"></i> Liveness</span>
+                    <span id="verifyRuleQuality"><i class="bi bi-camera-video"></i> Clear image</span>
+                </div>
+                <a class="btn btn-primary btn-lg disabled" id="continueAfterVerification" href="{{ url_for('student.dashboard') }}" aria-disabled="true"><i class="bi bi-shield-check"></i> Identity Verified</a>
+            </div>
+        </section>
+    </main>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/identity-verification.js') }}"></script>
+{% endblock %}
