@@ -77,8 +77,8 @@ class ProctoringEngine:
         "identity_mismatch": 0.72,
     }
     TIME_THRESHOLDS = {
-        "no_face": 2.0,
-        "multiple_person": 1.0,
+        "no_face": 18.0,
+        "multiple_person": 12.0,
         "sustained_head_away": 5.0,
         "sustained_gaze_away": 5.0,
         "talking_detected": 3.0,
@@ -90,7 +90,7 @@ class ProctoringEngine:
         "fullscreen_exit": 0.0,
         "tab_switch": 0.0,
         "page_hidden": 0.0,
-        "identity_mismatch": 0.0,
+        "identity_mismatch": 18.0,
         "multi_factor_suspicion": 0.0,
     }
     SIGNAL_STALE_SECONDS = 1.8

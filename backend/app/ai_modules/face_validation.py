@@ -112,9 +112,9 @@ class FaceValidationService:
             "message": "Identity matched." if distance <= 0.48 else "Face does not match the registered identity.",
         }
 
-    def save_live_face_image(self, frame: np.ndarray, roll_number: str) -> str:
+    def save_live_face_image(self, frame: np.ndarray, roll_number: str, prefix: str = "live") -> str:
         safe_roll = "".join(ch if ch.isalnum() or ch in ("-", "_") else "_" for ch in roll_number)
-        file_name = f"live_{safe_roll}_{cv2.getTickCount()}.jpg"
+        file_name = f"{prefix}_{safe_roll}_{cv2.getTickCount()}.jpg"
         upload_dir = Path(current_app.config["PROFILE_UPLOAD_FOLDER"])
         upload_dir.mkdir(parents=True, exist_ok=True)
         output_path = upload_dir / file_name

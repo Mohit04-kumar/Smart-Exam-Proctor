@@ -43,7 +43,7 @@
                     <span id="verifyRuleLive"><i class="bi bi-lightning-charge"></i> Liveness</span>
                     <span id="verifyRuleQuality"><i class="bi bi-camera-video"></i> Clear image</span>
                 </div>
-                <a class="btn btn-primary btn-lg disabled" id="continueAfterVerification" href="{{ url_for('student.dashboard') }}" aria-disabled="true"><i class="bi bi-shield-check"></i> Identity Verified</a>
+                <a class="btn btn-primary btn-lg disabled" id="continueAfterVerification" href="{{ url_for('student.device_check') }}" aria-disabled="true"><i class="bi bi-shield-check"></i> Identity Verified</a>
             </div>
         </section>
     </main>
@@ -51,5 +51,8 @@
 {% endblock %}
 
 {% block scripts %}
+<script>
+window.FACE_VERIFICATION_REDIRECT = "{{ url_for('student.device_check') }}";
+</script>
 <script src="{{ url_for('static', filename='js/identity-verification.js') }}"></script>
 {% endblock %}

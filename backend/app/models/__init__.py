@@ -25,11 +25,13 @@ class User(UserMixin, db.Model):
     full_name = db.Column(db.String(160), nullable=False)
     email = db.Column(db.String(180), unique=False, nullable=True, index=True)
     face_encoding_json = db.Column(db.Text, nullable=True)
+    pre_exam_encoding_json = db.Column(db.Text, nullable=True)
     gaze_calibration_json = db.Column(db.Text, nullable=True)
     created_at = db.Column(db.String(32), nullable=False, default=utc_now)
 
     email_verified = db.Column(db.Boolean, nullable=False, default=False)
     profile_image = db.Column(db.String(255), nullable=True)
+    pre_exam_image = db.Column(db.String(255), nullable=True)
     image_path = db.Column(db.String(255), nullable=True)
     verification_status = db.Column(db.String(32), nullable=False, default="pending")
     warning_count = db.Column(db.Integer, nullable=False, default=0)
@@ -70,6 +72,15 @@ class User(UserMixin, db.Model):
 
     def set_face_encoding(self, encoding: list[float]) -> None:
         self.face_encoding_json = json.dumps(encoding)
+        self.updated_at = utc_now()
+
+    def get_pre_exam_face_encoding(self) -> list[float] | None:
+        if not self.pre_exam_encoding_json:
+            return None
+        return json.loads(self.pre_exam_encoding_json)
+
+    def set_pre_exam_face_encoding(self, encoding: list[float]) -> None:
+        self.pre_exam_encoding_json = json.dumps(encoding)
         self.updated_at = utc_now()
 
     def get_gaze_calibration(self) -> dict[str, Any] | None:

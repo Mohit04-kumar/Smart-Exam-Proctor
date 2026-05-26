@@ -63,6 +63,8 @@ def verify_live_identity(
     confidence = float(comparison.get("confidence", 0.0) or 0.0)
     if verified and finalize:
         user.verification_status = "verified"
+        user.set_pre_exam_face_encoding(face_validation_service.generate_face_encoding(frame))
+        user.pre_exam_image = face_validation_service.save_live_face_image(frame, user.roll_number or user.username, prefix="preexam")
         user.updated_at = utc_now()
         db.session.commit()
         session["identity_verified"] = True

@@ -7,6 +7,9 @@
     const hiddenImage = document.getElementById("capturedFaceImage");
     const submitButton = document.getElementById("createAccountBtn");
     const form = document.getElementById("liveRegisterForm");
+    const photoInput = document.getElementById("profilePhotoInput");
+    const previewContainer = document.getElementById("profilePhotoPreviewContainer");
+    const previewImage = document.getElementById("profilePhotoPreview");
     const faceBox = document.getElementById("registerFaceBox");
     const rules = {
         one: document.getElementById("faceRuleOne"),
@@ -24,10 +27,11 @@
 
     document.addEventListener("DOMContentLoaded", startCamera);
     captureButton.addEventListener("click", captureFace);
+    photoInput?.addEventListener("change", handlePhotoUpload);
     form.addEventListener("submit", (event) => {
         if (!hiddenImage.value) {
             event.preventDefault();
-            window.showToast?.("Live face required", "Capture a valid webcam face before creating the account.", "warning");
+            window.showToast?.("Live face required", "Upload or capture a valid profile photo before creating the account.", "warning");
         }
     });
 
@@ -43,6 +47,46 @@
         } catch (error) {
             guide.textContent = "Camera permission required";
             window.showToast?.("Camera blocked", "Allow webcam access to register.", "danger");
+        }
+    }
+
+    async function handlePhotoUpload(event) {
+        const file = event.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = async () => {
+            if (!reader.result) return;
+            previewContainer.hidden = false;
+            previewImage.src = reader.result;
+            latestImage = reader.result;
+            await validateUploadedImage(latestImage);
+        };
+        reader.readAsDataURL(file);
+    }
+
+    async function validateUploadedImage(imageData) {
+        locked = false;
+        hiddenImage.value = "";
+        submitButton.disabled = true;
+        captureButton.disabled = true;
+        try {
+            const response = await window.secureFetch("/api/auth/face-validate", {
+                method: "POST",
+                body: JSON.stringify({ image: imageData })
+            });
+            const result = await response.json();
+            if (!response.ok) throw new Error(result.error || "Face validation failed");
+            latestValid = Boolean(result.valid);
+            renderValidation(result);
+            if (latestValid) {
+                hiddenImage.value = imageData;
+                submitButton.disabled = false;
+                guide.textContent = "Uploaded photo is valid. Ready to submit.";
+            }
+        } catch (error) {
+            latestValid = false;
+            guide.textContent = "Upload a clear profile photo.";
+            window.showToast?.("Invalid upload", "Please pick a clear image with one visible face.", "warning");
         }
     }
 

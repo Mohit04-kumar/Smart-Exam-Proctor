@@ -105,7 +105,7 @@ def process_proctor_frame(user: User, exam: Exam, payload: dict[str, Any]) -> di
         raise ValueError("image is required")
 
     frame = decode_base64_image(str(image_data))
-    reference = user.get_face_encoding()
+    reference = user.get_pre_exam_face_encoding() or user.get_face_encoding()
     reference_encoding = np.array(reference) if reference else None
 
     if reference_encoding is None:

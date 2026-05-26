@@ -100,10 +100,15 @@
         verified = true;
         status.textContent = "Identity verified";
         instruction.textContent = "Identity verified";
-        detail.textContent = "You may continue to the exam dashboard.";
+        detail.textContent = "You may continue to device check before the exam.";
         continueButton.classList.remove("disabled");
         continueButton.removeAttribute("aria-disabled");
         stream?.getTracks().forEach((track) => track.stop());
+        if (window.FACE_VERIFICATION_REDIRECT) {
+            window.setTimeout(() => {
+                window.location.href = window.FACE_VERIFICATION_REDIRECT;
+            }, 1400);
+        }
     }
 
     function snapshot() {
