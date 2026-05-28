@@ -41,6 +41,7 @@ class Config:
 
     SECRET_KEY = os.getenv("SECRET_KEY", "dev-change-this-secret-key")
     JWT_SECRET_KEY = os.getenv("JWT_SECRET_KEY", SECRET_KEY)
+    FACE_ENCODING_SECRET = os.getenv("FACE_ENCODING_SECRET", SECRET_KEY)
 
     SQLALCHEMY_DATABASE_URI = resolve_database_uri(os.getenv("DATABASE_URL"))
     SQLALCHEMY_TRACK_MODIFICATIONS = False
@@ -79,6 +80,7 @@ class Config:
 
     PROCTOR_FRAME_INTERVAL_MS = int(os.getenv("PROCTOR_FRAME_INTERVAL_MS", "1300"))
     PROCTOR_EVENT_COOLDOWN_SECONDS = int(os.getenv("PROCTOR_EVENT_COOLDOWN_SECONDS", "8"))
+    FACE_MATCH_THRESHOLD_PERCENT = float(os.getenv("FACE_MATCH_THRESHOLD_PERCENT", "70"))
 
 
 class DevelopmentConfig(Config):

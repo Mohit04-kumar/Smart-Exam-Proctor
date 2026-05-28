@@ -31,19 +31,19 @@ class ProctoringEngine:
     BROWSER_EVENTS = {"fullscreen_exit", "tab_switch", "page_hidden"}
 
     SCORE_POINTS = {
-        "no_face": 8,
-        "multiple_person": 10,
-        "sustained_head_away": 5,
-        "sustained_gaze_away": 5,
-        "mobile_phone": 15,
+        "no_face": 6,
+        "multiple_person": 22,
+        "sustained_head_away": 3,
+        "sustained_gaze_away": 3,
+        "mobile_phone": 18,
         "book_detected": 12,
-        "paper_detected": 10,
+        "paper_detected": 9,
         "electronic_device": 8,
-        "talking_detected": 6,
-        "audio_noise": 8,
-        "fullscreen_exit": 20,
-        "tab_switch": 20,
-        "page_hidden": 18,
+        "talking_detected": 5,
+        "audio_noise": 6,
+        "fullscreen_exit": 8,
+        "tab_switch": 10,
+        "page_hidden": 10,
         "identity_mismatch": 25,
         "multi_factor_suspicion": 18,
     }
@@ -52,44 +52,44 @@ class ProctoringEngine:
         "multiple_person": 3,
         "sustained_head_away": 1,
         "sustained_gaze_away": 1,
-        "mobile_phone": 3,
+        "mobile_phone": 2,
         "book_detected": 2,
         "paper_detected": 2,
         "electronic_device": 2,
         "talking_detected": 1,
         "audio_noise": 2,
-        "fullscreen_exit": 3,
-        "tab_switch": 3,
-        "page_hidden": 3,
+        "fullscreen_exit": 2,
+        "tab_switch": 2,
+        "page_hidden": 2,
         "identity_mismatch": 3,
         "multi_factor_suspicion": 3,
     }
     CONFIDENCE_FLOORS = {
-        "sustained_head_away": 0.62,
-        "sustained_gaze_away": 0.60,
-        "talking_detected": 0.64,
-        "audio_noise": 0.62,
-        "mobile_phone": 0.58,
-        "book_detected": 0.60,
-        "paper_detected": 0.60,
+        "sustained_head_away": 0.68,
+        "sustained_gaze_away": 0.68,
+        "talking_detected": 0.70,
+        "audio_noise": 0.72,
+        "mobile_phone": 0.68,
+        "book_detected": 0.70,
+        "paper_detected": 0.70,
         "electronic_device": 0.62,
-        "multiple_person": 0.74,
+        "multiple_person": 0.80,
         "identity_mismatch": 0.72,
     }
     TIME_THRESHOLDS = {
-        "no_face": 18.0,
+        "no_face": 20.0,
         "multiple_person": 12.0,
-        "sustained_head_away": 5.0,
-        "sustained_gaze_away": 5.0,
-        "talking_detected": 3.0,
-        "audio_noise": 2.5,
-        "mobile_phone": 0.0,
+        "sustained_head_away": 7.0,
+        "sustained_gaze_away": 7.0,
+        "talking_detected": 4.0,
+        "audio_noise": 4.0,
+        "mobile_phone": 1.0,
         "book_detected": 1.0,
         "paper_detected": 1.0,
         "electronic_device": 1.5,
-        "fullscreen_exit": 0.0,
+        "fullscreen_exit": 4.0,
         "tab_switch": 0.0,
-        "page_hidden": 0.0,
+        "page_hidden": 2.0,
         "identity_mismatch": 18.0,
         "multi_factor_suspicion": 0.0,
     }
@@ -236,9 +236,9 @@ class ProctoringEngine:
             events.append(
                 {
                     "event_type": "fullscreen_exit",
-                    "severity": "high",
+                    "severity": "medium",
                     "confidence": 0.94,
-                    "message": "Candidate exited fullscreen mode.",
+                    "message": "Fullscreen was exited during the exam.",
                     "metadata": {"source": "frame_state"},
                 }
             )
@@ -246,9 +246,9 @@ class ProctoringEngine:
             events.append(
                 {
                     "event_type": "page_hidden",
-                    "severity": "high",
+                    "severity": "medium",
                     "confidence": 0.95,
-                    "message": "Exam tab is no longer visible.",
+                    "message": "Exam tab was not visible.",
                     "metadata": {"visibility_state": visibility_state, "source": "frame_state"},
                 }
             )
@@ -258,7 +258,7 @@ class ProctoringEngine:
             events.append(
                 {
                     "event_type": "tab_switch",
-                    "severity": "critical",
+                    "severity": "medium",
                     "confidence": 0.98,
                     "message": "Tab switch or window focus loss detected.",
                     "metadata": {"tab_switch_count": tab_switch_count, "source": "frame_state"},
@@ -279,11 +279,11 @@ class ProctoringEngine:
             incoming_count = int(metadata.get("tab_switch_count") or 0)
             state["tab_switch_count"] = max(state.get("tab_switch_count", 0), incoming_count)
         messages = {
-            "fullscreen_exit": "Candidate exited fullscreen mode.",
-            "page_hidden": "Exam tab is no longer visible.",
+            "fullscreen_exit": "Fullscreen was exited during the exam.",
+            "page_hidden": "Exam tab was not visible.",
             "tab_switch": "Tab switch or window focus loss detected.",
         }
-        severities = {"fullscreen_exit": "high", "page_hidden": "high", "tab_switch": "critical"}
+        severities = {"fullscreen_exit": "medium", "page_hidden": "medium", "tab_switch": "medium"}
         confidence = {"fullscreen_exit": 0.96, "page_hidden": 0.96, "tab_switch": 0.98}
         return {
             "event_type": normalized_type,
@@ -374,8 +374,6 @@ class ProctoringEngine:
         severity = policy.get("severity", event["severity"])
         if warning_level >= 3:
             severity = "critical"
-        elif warning_level == 2 and severity == "medium":
-            severity = "high"
 
         metadata = dict(event.get("metadata", {}))
         metadata.update(
@@ -498,9 +496,9 @@ class ProctoringEngine:
             "electronic_device": "Additional electronic device detected.",
             "talking_detected": "Sustained mouth movement suggests possible talking.",
             "audio_noise": "Elevated microphone noise persisted during the exam.",
-            "fullscreen_exit": "Candidate exited fullscreen mode.",
+            "fullscreen_exit": "Fullscreen was exited during the exam.",
             "tab_switch": "Tab switch or window focus loss detected.",
-            "page_hidden": "Exam tab is no longer visible.",
+            "page_hidden": "Exam tab was not visible.",
             "identity_mismatch": "Candidate face does not match the stored identity reference.",
             "multi_factor_suspicion": "Multiple suspicious indicators occurred together.",
         }

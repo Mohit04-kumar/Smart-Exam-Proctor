@@ -17,15 +17,27 @@ def make_app():
     return app
 
 
-def mark_identity_verified(client, app):
+def mark_exam_ready(client, app):
     with app.app_context():
         user = User.query.filter_by(username="student").first()
         user_id = user.id
         user.verification_status = "verified"
+        user.profile_image = "uploads/profiles/test.jpg"
+        user.set_face_encoding([0.0] * 128)
         db.session.commit()
     with client.session_transaction() as sess:
         sess["identity_verified"] = True
         sess["identity_verified_user_id"] = user_id
+        sess["liveness_confirmed"] = True
+        sess["liveness_verified_user_id"] = user_id
+        sess["spoof_detected"] = False
+        sess["spoof_detected_user_id"] = user_id
+        sess["webcam_permission"] = True
+        sess["microphone_permission"] = True
+        sess["browser_compatible"] = True
+        sess["fullscreen_active"] = True
+        sess["tab_focused"] = True
+        sess["device_check_passed"] = True
 
 
 def test_student_login_and_dashboard():
@@ -37,7 +49,9 @@ def test_student_login_and_dashboard():
         follow_redirects=True,
     )
     assert response.status_code == 200
-    assert b"Live AI verification" in response.data
+    assert b"Start Exam" in response.data
+    assert b"Face Verify" not in response.data
+    assert b"Device Check" not in response.data
 
 
 def test_admin_dashboard_access():
@@ -54,8 +68,7 @@ def test_exam_lifecycle_submit():
     client = app.test_client()
     with client:
         client.post("/login", data={"username": "student", "password": "student123", "role": "student"})
-        mark_identity_verified(client, app)
-        client.post("/student/device-check/complete", follow_redirects=True)
+        mark_exam_ready(client, app)
         start = client.post("/exam/start", follow_redirects=False)
         assert start.status_code == 302
         with app.app_context():
@@ -69,13 +82,23 @@ def test_exam_lifecycle_submit():
         assert response.json["redirect"].startswith("/report/")
 
 
+def test_start_exam_requires_registered_profile_photo():
+    app = make_app()
+    client = app.test_client()
+    with client:
+        client.post("/login", data={"username": "student", "password": "student123", "role": "student"})
+        response = client.post("/exam/start", headers={"Accept": "application/json"})
+        assert response.status_code == 400
+        assert response.json["profile_complete"] is False
+        assert response.json["message"].startswith("Unable to start exam")
+
+
 def test_proctor_frame_api_no_face_logs():
     app = make_app()
     client = app.test_client()
     with client:
         client.post("/login", data={"username": "student", "password": "student123", "role": "student"})
-        mark_identity_verified(client, app)
-        client.post("/student/device-check/complete")
+        mark_exam_ready(client, app)
         client.post("/exam/start")
         with app.app_context():
             user = User.query.filter_by(username="student").first()
@@ -103,8 +126,7 @@ def test_browser_security_event_scores_and_logs():
     client = app.test_client()
     with client:
         client.post("/login", data={"username": "student", "password": "student123", "role": "student"})
-        mark_identity_verified(client, app)
-        client.post("/student/device-check/complete")
+        mark_exam_ready(client, app)
         client.post("/exam/start")
         with app.app_context():
             user = User.query.filter_by(username="student").first()
@@ -122,9 +144,9 @@ def test_browser_security_event_scores_and_logs():
         )
 
         assert response.status_code == 200
-        assert response.json["cheating_score"] >= 20
+        assert response.json["cheating_score"] >= 10
         with app.app_context():
             log = CheatingLog.query.filter_by(exam_id=exam.id, event_type="tab_switch").first()
             assert log is not None
-            assert log.warning_level == 3
-            assert log.score_delta == 20
+            assert log.warning_level == 2
+            assert log.score_delta == 10

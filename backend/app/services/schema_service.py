@@ -81,6 +81,7 @@ DEFAULT_QUESTIONS = [
 SQLITE_ALTER_COLUMNS = {
     "users": {
         "roll_number": "TEXT",
+        "phone_number": "TEXT",
         "email_verified": "INTEGER NOT NULL DEFAULT 0",
         "profile_image": "TEXT",
         "pre_exam_image": "TEXT",
@@ -153,6 +154,7 @@ def seed_default_data(app: Flask) -> None:
             roll_number=app.config["DEFAULT_ADMIN_USERNAME"],
             role="admin",
             full_name="System Administrator",
+            phone_number="",
             email="admin@example.com",
             email_verified=True,
             status="active",
@@ -167,6 +169,7 @@ def seed_default_data(app: Flask) -> None:
             roll_number=app.config["DEFAULT_STUDENT_USERNAME"],
             role="student",
             full_name="Demo Student",
+            phone_number="",
             email="student@example.com",
             email_verified=True,
             status="active",

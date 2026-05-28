@@ -15,7 +15,7 @@
     <section class="hero-copy animate-in reveal">
         <p class="eyebrow">Final year project</p>
         <h1>Online Exam Proctoring System</h1>
-        <p class="hero-lede">A Flask-based exam portal with student login, device checks, live monitoring, admin review, and report generation. The interface is kept simple so the flow is easy to explain during a project demo.</p>
+        <p class="hero-lede">A Flask-based exam portal with student registration, one-step exam launch checks, live monitoring, admin review, and report generation. The interface is kept simple so the flow is easy to explain during a project demo.</p>
         <div class="hero-actions">
             <a class="btn btn-primary btn-lg" href="{{ url_for('auth.login') }}">
                 <i class="bi bi-box-arrow-in-right"></i>
@@ -74,7 +74,7 @@
     </div>
     <div class="flow-grid">
         <article><span>01</span><i class="bi bi-person-check"></i><strong>Login</strong><p>Students and admins enter through separate role-based sessions.</p></article>
-        <article><span>02</span><i class="bi bi-pc-display"></i><strong>Device Check</strong><p>Camera, microphone, browser, and environment readiness are validated.</p></article>
+        <article><span>02</span><i class="bi bi-shield-check"></i><strong>Unified Check</strong><p>Camera, microphone, fullscreen, identity, and liveness are validated together.</p></article>
         <article><span>03</span><i class="bi bi-camera-video"></i><strong>Live Exam</strong><p>The exam page tracks fullscreen, camera status, audio, and activity warnings.</p></article>
         <article><span>04</span><i class="bi bi-file-earmark-bar-graph"></i><strong>Report</strong><p>Scores, warnings, screenshots, and CSV exports are available after submission.</p></article>
     </div>

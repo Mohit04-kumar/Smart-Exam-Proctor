@@ -1,9 +1,14 @@
 from __future__ import annotations
 
+import base64
+import hashlib
+import hmac
 import json
+import secrets
 from datetime import datetime
 from typing import Any
 
+from flask import current_app
 from flask_login import UserMixin
 from werkzeug.security import check_password_hash
 
@@ -23,6 +28,7 @@ class User(UserMixin, db.Model):
     password_hash = db.Column(db.String(255), nullable=False)
     role = db.Column(db.String(20), nullable=False, index=True)
     full_name = db.Column(db.String(160), nullable=False)
+    phone_number = db.Column(db.String(32), nullable=True)
     email = db.Column(db.String(180), unique=False, nullable=True, index=True)
     face_encoding_json = db.Column(db.Text, nullable=True)
     pre_exam_encoding_json = db.Column(db.Text, nullable=True)
@@ -66,21 +72,17 @@ class User(UserMixin, db.Model):
         return check_password_hash(self.password_hash, password)
 
     def get_face_encoding(self) -> list[float] | None:
-        if not self.face_encoding_json:
-            return None
-        return json.loads(self.face_encoding_json)
+        return _decode_secure_json(self.face_encoding_json)
 
     def set_face_encoding(self, encoding: list[float]) -> None:
-        self.face_encoding_json = json.dumps(encoding)
+        self.face_encoding_json = _encode_secure_json(encoding)
         self.updated_at = utc_now()
 
     def get_pre_exam_face_encoding(self) -> list[float] | None:
-        if not self.pre_exam_encoding_json:
-            return None
-        return json.loads(self.pre_exam_encoding_json)
+        return _decode_secure_json(self.pre_exam_encoding_json)
 
     def set_pre_exam_face_encoding(self, encoding: list[float]) -> None:
-        self.pre_exam_encoding_json = json.dumps(encoding)
+        self.pre_exam_encoding_json = _encode_secure_json(encoding)
         self.updated_at = utc_now()
 
     def get_gaze_calibration(self) -> dict[str, Any] | None:
@@ -200,3 +202,57 @@ class ActivityLog(db.Model):
 
     def metadata_dict(self) -> dict[str, Any]:
         return json.loads(self.metadata_json or "{}")
+
+
+def _encoding_secret() -> bytes:
+    try:
+        secret = current_app.config.get("FACE_ENCODING_SECRET") or current_app.config.get("SECRET_KEY")
+    except RuntimeError:
+        secret = None
+    return str(secret or "dev-change-this-secret-key").encode("utf-8")
+
+
+def _keystream(secret: bytes, nonce: bytes, length: int) -> bytes:
+    blocks: list[bytes] = []
+    counter = 0
+    while sum(len(block) for block in blocks) < length:
+        blocks.append(hashlib.blake2b(nonce + counter.to_bytes(4, "big"), key=secret, digest_size=64).digest())
+        counter += 1
+    return b"".join(blocks)[:length]
+
+
+def _encode_secure_json(value: Any) -> str:
+    plaintext = json.dumps(value, separators=(",", ":")).encode("utf-8")
+    nonce = secrets.token_bytes(16)
+    secret = _encoding_secret()
+    stream = _keystream(secret, nonce, len(plaintext))
+    ciphertext = bytes(left ^ right for left, right in zip(plaintext, stream))
+    tag = hmac.new(secret, nonce + ciphertext, hashlib.sha256).digest()
+    return json.dumps(
+        {
+            "v": 1,
+            "nonce": base64.b64encode(nonce).decode("ascii"),
+            "ciphertext": base64.b64encode(ciphertext).decode("ascii"),
+            "tag": base64.b64encode(tag).decode("ascii"),
+        },
+        separators=(",", ":"),
+    )
+
+
+def _decode_secure_json(value: str | None) -> Any:
+    if not value:
+        return None
+    payload = json.loads(value)
+    if not isinstance(payload, dict) or payload.get("v") != 1:
+        return payload
+
+    nonce = base64.b64decode(payload["nonce"])
+    ciphertext = base64.b64decode(payload["ciphertext"])
+    expected_tag = base64.b64decode(payload["tag"])
+    secret = _encoding_secret()
+    actual_tag = hmac.new(secret, nonce + ciphertext, hashlib.sha256).digest()
+    if not hmac.compare_digest(actual_tag, expected_tag):
+        return None
+    stream = _keystream(secret, nonce, len(ciphertext))
+    plaintext = bytes(left ^ right for left, right in zip(ciphertext, stream))
+    return json.loads(plaintext.decode("utf-8"))

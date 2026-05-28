@@ -15,8 +15,8 @@ class YOLODetector:
     """YOLOv8 object detector for prohibited exam items."""
 
     SUSPICIOUS_LABELS = {
-        "cell phone": ("mobile_phone", "critical", "Mobile phone detected."),
-        "mobile phone": ("mobile_phone", "critical", "Mobile phone detected."),
+        "cell phone": ("mobile_phone", "high", "Mobile phone detected."),
+        "mobile phone": ("mobile_phone", "high", "Mobile phone detected."),
         "book": ("book_detected", "high", "Book detected near candidate."),
         "notebook": ("book_detected", "high", "Notebook detected near candidate."),
         "paper": ("paper_detected", "high", "Paper detected near candidate."),

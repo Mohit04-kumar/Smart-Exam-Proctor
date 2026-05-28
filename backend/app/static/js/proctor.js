@@ -40,6 +40,7 @@ class ProctorClient {
         this.violationSeconds = 0;
         this.mediaStream = null;
         this.lastSecurityEventAt = {};
+        this.fullscreenGraceTimer = null;
     }
 
     prepare() {
@@ -48,6 +49,10 @@ class ProctorClient {
         this.updateTimer();
         this.detectorStatus.textContent = "Standby";
         this.overlay.innerHTML = "<span>Secure launch required</span>";
+        if (this.config.autoStart) {
+            this.launchStatus.textContent = "Preparing secure exam environment";
+            window.setTimeout(() => this.startSecureExam(), 300);
+        }
     }
 
     bindActions() {
@@ -73,11 +78,9 @@ class ProctorClient {
             if (!this.started || this.submitting || this.paused) return;
             if (document.visibilityState !== "visible") {
                 this.tabSwitchCount += 1;
-                this.handleSecurityViolation(
+                this.recordSoftBrowserEvent(
                     "tab_switch",
-                    "Warning!",
-                    "Tab switching is not allowed during the examination. Please stay focused on the exam screen.",
-                    8
+                    "Exam focus changed. Please return to the exam screen."
                 );
             }
         });
@@ -87,22 +90,41 @@ class ProctorClient {
             if (document.visibilityState !== "visible") return;
             if (!this.shouldProcessSecurityEvent("window_blur", 1500)) return;
             this.tabSwitchCount += 1;
-            this.handleSecurityViolation(
+            this.recordSoftBrowserEvent(
                 "window_blur",
-                "Warning!",
-                "Leaving the exam window is not allowed during the examination.",
-                8
+                "Exam window focus changed. Please stay on the exam screen."
             );
         });
 
         document.addEventListener("fullscreenchange", () => {
             if (!this.started || this.submitting) return;
+            window.clearTimeout(this.fullscreenGraceTimer);
+            if (!document.fullscreenElement) {
+                this.recordSoftBrowserEvent(
+                    "fullscreen_exit",
+                    "Fullscreen exited. Return to fullscreen to keep the exam active."
+                );
+                this.fullscreenGraceTimer = window.setTimeout(() => {
+                    if (!this.submitting && !document.fullscreenElement) {
+                        this.handleSecurityViolation(
+                            "fullscreen_exit",
+                            "Secure mode paused",
+                            "Return to fullscreen to continue the exam.",
+                            6
+                        );
+                    }
+                }, 4500);
+            }
+        });
+
+        window.addEventListener("focus", () => {
+            if (!this.started || this.submitting || this.paused) return;
             if (!document.fullscreenElement) {
                 this.handleSecurityViolation(
                     "fullscreen_exit",
-                    "Fullscreen violation",
-                    "Fullscreen mode is required during the examination. Please return to fullscreen to continue.",
-                    10
+                    "Secure mode paused",
+                    "Return to fullscreen to continue the exam.",
+                    6
                 );
             }
         });
@@ -298,7 +320,7 @@ class ProctorClient {
         this.violationTitle.textContent = title;
         this.violationMessage.textContent = message;
         if (!alreadyActive) {
-            this.addLocalWarning(title, message, "critical");
+            this.addLocalWarning(title, message, "medium");
         }
         this.logBrowserEvent(eventType, { message });
         this.captureAndAnalyze();
@@ -370,6 +392,13 @@ class ProctorClient {
             }
         } catch (error) {
             console.warn("Browser event logging failed", error);
+        }
+    }
+
+    recordSoftBrowserEvent(eventType, message) {
+        this.logBrowserEvent(eventType, { message });
+        if (document.visibilityState === "visible" && this.shouldProcessSecurityEvent(`${eventType}_toast`, 6000)) {
+            window.showToast?.("Exam focus", message, "warning");
         }
     }
 

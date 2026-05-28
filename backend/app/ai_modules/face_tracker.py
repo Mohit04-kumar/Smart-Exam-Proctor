@@ -19,12 +19,12 @@ except ImportError:  # pragma: no cover
 class FaceTracker:
     """Face presence, head pose, mouth movement, and identity checks."""
 
-    def __init__(self, max_faces: int = 2) -> None:
+    def __init__(self, max_faces: int = 2, static_image_mode: bool = False) -> None:
         self.available = mp is not None
         self.face_mesh = None
         if self.available:
             self.face_mesh = mp.solutions.face_mesh.FaceMesh(
-                static_image_mode=False,
+                static_image_mode=static_image_mode,
                 max_num_faces=max_faces,
                 refine_landmarks=True,
                 min_detection_confidence=0.55,

@@ -16,14 +16,14 @@ face_validation_service = FaceValidationService()
 def validate_live_face(image_data: str, challenge: str | None = None) -> dict[str, Any]:
     _frame, result, _analysis = face_validation_service.validate_capture(
         image_data,
-        strict_pose=challenge is None,
+        strict_pose=False,
         challenge=challenge,
     )
     return result.as_dict()
 
 
 def enroll_live_face(user: User, image_data: str, roll_number: str) -> dict[str, Any]:
-    frame, result, _analysis = face_validation_service.validate_capture(image_data, strict_pose=True)
+    frame, result, _analysis = face_validation_service.validate_capture(image_data, strict_pose=False)
     if not result.valid:
         raise ValueError(result.message)
     encoding = face_validation_service.generate_face_encoding(frame)
@@ -61,6 +61,29 @@ def verify_live_identity(
     comparison = face_validation_service.compare_face(frame, reference)
     verified = bool(result.valid and comparison.get("matched"))
     confidence = float(comparison.get("confidence", 0.0) or 0.0)
+    
+    if finalize:
+        liveness_confirmed = bool(challenge and result.challenge_passed and comparison.get("matched") and not result.spoof)
+    else:
+        liveness_confirmed = bool(challenge and comparison.get("matched") and not result.spoof)
+    
+    if liveness_confirmed:
+        first_confirmation = not session.get("liveness_confirmed")
+        session["liveness_confirmed"] = True
+        session["liveness_verified_user_id"] = user.id
+        session["spoof_detected"] = False
+        session["spoof_detected_user_id"] = user.id
+        if first_confirmation:
+            log_activity(
+                user.id,
+                "liveness_confirmed",
+                confidence_score=confidence,
+                remarks="Single lightweight liveness challenge passed.",
+                metadata={"challenge": challenge, "quality": result.as_dict()},
+            )
+    if result.spoof and not liveness_confirmed:
+        session["spoof_detected"] = True
+        session["spoof_detected_user_id"] = user.id
     if verified and finalize:
         user.verification_status = "verified"
         user.set_pre_exam_face_encoding(face_validation_service.generate_face_encoding(frame))
@@ -69,6 +92,8 @@ def verify_live_identity(
         db.session.commit()
         session["identity_verified"] = True
         session["identity_verified_user_id"] = user.id
+        session["spoof_detected"] = False
+        session["spoof_detected_user_id"] = user.id
         log_activity(
             user.id,
             "identity_verified",
@@ -93,6 +118,8 @@ def verify_live_identity(
         "quality": result.as_dict(),
         "comparison": comparison,
         "confidence": confidence,
+        "liveness_confirmed": liveness_confirmed or liveness_confirmed_for_session(user),
+        "spoof_passed": not result.spoof,
         "warning_count": int(user.warning_count or 0),
     }
 
@@ -105,6 +132,25 @@ def identity_verified_for_session(user: User) -> bool:
     )
 
 
+def liveness_confirmed_for_session(user: User) -> bool:
+    return bool(
+        session.get("liveness_confirmed")
+        and session.get("liveness_verified_user_id") == user.id
+        and not spoof_detected_for_session(user)
+    )
+
+
+def spoof_detected_for_session(user: User) -> bool:
+    return bool(
+        session.get("spoof_detected")
+        and session.get("spoof_detected_user_id") == user.id
+    )
+
+
 def clear_identity_session() -> None:
     session.pop("identity_verified", None)
     session.pop("identity_verified_user_id", None)
+    session.pop("liveness_confirmed", None)
+    session.pop("liveness_verified_user_id", None)
+    session.pop("spoof_detected", None)
+    session.pop("spoof_detected_user_id", None)

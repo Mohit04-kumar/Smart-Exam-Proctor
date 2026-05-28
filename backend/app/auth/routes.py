@@ -33,7 +33,7 @@ def login():
     if current_user.is_authenticated:
         if current_user.role == "admin":
             return redirect(url_for("admin.dashboard"))
-        return redirect(url_for("student.face_verification"))
+        return redirect(url_for("student.dashboard"))
 
     if request.method == "POST":
         username = request.form.get("identifier", request.form.get("username", "")).strip().lower()
@@ -50,7 +50,7 @@ def login():
         log_activity(user.id, "login", metadata={"role": user.role, "ip": request_ip()})
         if user.role == "student":
             clear_identity_session()
-            return redirect(url_for("student.face_verification"))
+            return redirect(url_for("student.dashboard"))
         return redirect(url_for("admin.dashboard"))
 
     return render_template("auth/login.html")
@@ -64,18 +64,18 @@ def register():
     if request.method == "POST":
         full_name = request.form.get("full_name", "").strip()
         roll_number = request.form.get("roll_number", request.form.get("username", "")).strip().lower()
+        phone_number = request.form.get("phone_number", "").strip()
         email = request.form.get("email", "").strip().lower()
         password = request.form.get("password", "")
-        confirm_password = request.form.get("confirm_password", "")
         face_image = request.form.get("face_image", "")
-        if not all([full_name, roll_number, email, password, face_image]):
+        if not all([full_name, roll_number, phone_number, email, password, face_image]):
             flash("All fields are required.", "danger")
             return render_template("auth/register.html")
-        if password != confirm_password:
-            flash("Passwords do not match.", "danger")
+        if len(password) < 8:
+            flash("Password must be at least 8 characters.", "danger")
             return render_template("auth/register.html")
         if not is_roll_number_available(roll_number) or not is_username_available(roll_number):
-            flash("That roll number is already registered.", "danger")
+            flash("That enrollment number is already registered.", "danger")
             return render_template("auth/register.html")
         if not is_email_available(email):
             flash("That email is already registered.", "danger")
@@ -83,12 +83,28 @@ def register():
 
         user = None
         try:
-            user = register_student(full_name, roll_number, email, password, roll_number=roll_number)
+            user = register_student(
+                full_name,
+                roll_number,
+                phone_number,
+                email,
+                password,
+                roll_number=roll_number,
+            )
             enrollment = enroll_live_face(user, face_image, roll_number)
+            if not enrollment.get("valid", False):
+                raise ValueError(enrollment.get("message", "Face validation failed."))
+            if enrollment.get("metrics", {}).get("face_count", 0) != 1:
+                raise ValueError("Profile photo must contain exactly one clear, visible human face.")
+            if enrollment.get("metrics", {}).get("blur_score", 0) < 45:
+                raise ValueError("Profile photo is too blurry. Please upload a clearer image.")
+            if enrollment.get("metrics", {}).get("visibility", 100) < 88:
+                raise ValueError("Face must be fully visible in the profile photo.")
+            if enrollment.get("metrics", {}).get("spoof", False):
+                raise ValueError("Spoof/fake image detected. Please upload a real photo.")
         except ValueError as exc:
             if user is not None:
                 from app.extensions import db
-
                 db.session.delete(user)
                 db.session.commit()
             flash(str(exc), "danger")
@@ -99,10 +115,10 @@ def register():
             "student_registered",
             metadata={"ip": request_ip(), "face_quality": enrollment.get("confidence", 0)},
             confidence_score=float(enrollment.get("confidence", 0) or 0),
-            remarks="Student registered with live webcam face capture.",
+            remarks="Student registered with validated profile photo.",
         )
         send_verification_email(user)
-        flash("Account created. Check your email, or logs/app.log in development, to verify it.", "success")
+        flash("Account created. Check your email to verify it.", "success")
         return redirect(url_for("auth.login"))
 
     return render_template("auth/register.html")

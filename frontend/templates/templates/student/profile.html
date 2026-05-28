@@ -7,7 +7,6 @@
         <a class="sidebar-brand" href="{{ url_for('student.dashboard') }}"><i class="bi bi-person"></i><span>Profile</span></a>
         <nav class="sidebar-nav">
             <a href="{{ url_for('student.dashboard') }}"><i class="bi bi-grid"></i> Dashboard</a>
-            <a href="{{ url_for('student.device_check') }}"><i class="bi bi-pc-display"></i> Device Check</a>
             <a class="active" href="{{ url_for('student.profile') }}"><i class="bi bi-person"></i> Profile</a>
         </nav>
         <a class="sidebar-logout" href="{{ url_for('auth.logout') }}"><i class="bi bi-box-arrow-left"></i> Logout</a>
@@ -17,17 +16,19 @@
         <section class="panel-block profile-grid">
             <div class="profile-preview">
                 {% if current_user.profile_image %}
-                <img id="profilePreview" src="{{ url_for('static', filename=current_user.profile_image) }}" alt="">
+                <img id="profilePreview" src="{{ url_for('static', filename=current_user.profile_image|static_path) }}" alt="">
                 {% else %}
                 <div id="profilePreview" class="avatar-placeholder"><i class="bi bi-person"></i></div>
                 {% endif %}
                 <strong>{{ current_user.full_name }}</strong>
                 <span>{{ current_user.email or "No email" }}</span>
+                <span>{{ current_user.phone_number or "No phone" }}</span>
                 <span class="status-pill {{ 'ok' if current_user.email_verified else 'warn' }}">{{ "Email verified" if current_user.email_verified else "Email pending" }}</span>
             </div>
             <form method="post" enctype="multipart/form-data" class="stack-form">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <label><span>Full name</span><input class="form-control form-control-lg" name="full_name" value="{{ current_user.full_name }}" required></label>
+                <label><span>Phone number</span><input class="form-control form-control-lg" name="phone_number" type="tel" value="{{ current_user.phone_number or '' }}" required></label>
                 <label><span>Email</span><input class="form-control form-control-lg" name="email" type="email" value="{{ current_user.email or '' }}" required></label>
                 <label><span>Profile picture</span><input class="form-control form-control-lg" name="profile_image" id="profileImageInput" type="file" accept="image/png,image/jpeg,image/webp"></label>
                 <button class="btn btn-primary btn-lg" type="submit"><i class="bi bi-save"></i> Save profile</button>

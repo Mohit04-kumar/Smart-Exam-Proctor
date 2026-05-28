@@ -3,49 +3,56 @@
 {% block body_class %}auth-body{% endblock %}
 
 {% block content %}
-<main class="auth-shell live-auth-shell">
+<main class="auth-shell registration-shell">
     <section class="auth-panel glass-panel">
         <a class="brand-lockup mb-4" href="{{ url_for('index') }}">
             <span>Smart Exam Proctor</span>
         </a>
         <p class="eyebrow">Student account</p>
-        <h1>Live registration</h1>
+        <h1>Student registration</h1>
         <form method="post" class="stack-form" id="liveRegisterForm">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <input type="hidden" name="face_image" id="capturedFaceImage" required>
             <label><span>Full name</span><input class="form-control form-control-lg" name="full_name" required></label>
-            <label><span>Roll number</span><input class="form-control form-control-lg" name="roll_number" autocomplete="username" required></label>
+            <label><span>Enrollment number</span><input class="form-control form-control-lg" name="roll_number" autocomplete="username" required></label>
+            <label><span>Phone number</span><input class="form-control form-control-lg" name="phone_number" type="tel" inputmode="tel" autocomplete="tel" required></label>
             <label><span>Email</span><input class="form-control form-control-lg" name="email" type="email" autocomplete="email" required></label>
-            <label><span>Upload profile photo</span><input class="form-control form-control-lg" type="file" accept="image/*" id="profilePhotoInput"></label>
-            <div class="upload-preview" id="profilePhotoPreviewContainer" hidden>
-                <img id="profilePhotoPreview" alt="Profile preview">
+            <div class="photo-upload-card" id="profilePhotoDrop">
+                <div class="photo-upload-copy">
+                    <i class="bi bi-image"></i>
+                    <div>
+                        <strong>Profile photo</strong>
+                        <span>Upload one clear face photo</span>
+                    </div>
+                </div>
+                <input class="form-control" type="file" accept="image/png,image/jpeg,image/webp" id="profilePhotoInput" required>
+                <div class="upload-preview" id="profilePhotoPreviewContainer" hidden>
+                    <img id="profilePhotoPreview" alt="Profile preview">
+                    <span id="profilePhotoState">Validating photo</span>
+                </div>
             </div>
             <label><span>Password</span><input class="form-control form-control-lg" name="password" type="password" minlength="8" required></label>
-            <label><span>Confirm password</span><input class="form-control form-control-lg" name="confirm_password" type="password" minlength="8" required></label>
             <button class="btn btn-primary btn-lg w-100" id="createAccountBtn" type="submit" disabled><i class="bi bi-check2-circle"></i> Create account</button>
         </form>
         <div class="auth-foot"><span>Already registered?</span><a href="{{ url_for('auth.login') }}">Sign in</a></div>
     </section>
-    <section class="auth-panel glass-panel live-face-panel">
+    <section class="auth-panel glass-panel registration-check-panel">
         <div class="section-title">
-            <h2>Live face capture</h2>
+            <h2>Photo validation</h2>
             <span id="faceCaptureConfidence">0%</span>
         </div>
-        <div class="face-capture-stage">
-            <video id="registerFaceVideo" autoplay playsinline muted></video>
-            <canvas id="registerFaceCanvas" class="d-none"></canvas>
-            <div class="face-guide-ring"></div>
-            <div class="ai-scan-line"></div>
-            <div class="face-box" id="registerFaceBox"></div>
-            <div class="webcam-overlay"><span id="registerFaceGuide">Starting camera</span></div>
+        <div class="challenge-card">
+            <i class="bi bi-person-bounding-box"></i>
+            <strong id="registerFaceGuide">Upload a clear profile photo</strong>
+            <span>One visible face, good lighting, and a sharp image are required.</span>
         </div>
         <div class="validation-grid">
             <span id="faceRuleOne"><i class="bi bi-person"></i> One face</span>
-            <span id="faceRuleCenter"><i class="bi bi-bullseye"></i> Centered</span>
+            <span id="faceRuleCenter"><i class="bi bi-person-bounding-box"></i> Fully visible</span>
             <span id="faceRuleLight"><i class="bi bi-brightness-high"></i> Lighting</span>
             <span id="faceRuleBlur"><i class="bi bi-camera"></i> Sharp image</span>
         </div>
-        <button class="btn btn-ghost w-100" id="captureLiveFace" type="button" disabled><i class="bi bi-camera"></i> Capture Valid Face</button>
+        <button class="btn btn-ghost w-100" id="captureLiveFace" type="button" disabled><i class="bi bi-check2-circle"></i> Photo Validated</button>
     </section>
 </main>
 {% endblock %}

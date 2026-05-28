@@ -18,12 +18,12 @@
         <section class="panel-block">
             <div class="table-responsive">
                 <table class="table dashboard-table align-middle">
-                    <thead><tr><th>Name</th><th>Email</th><th>Identity</th><th>Warnings</th><th>Exams</th><th>Avg Score</th><th>Max Risk</th><th>Action</th></tr></thead>
+                    <thead><tr><th>Name</th><th>Contact</th><th>Identity</th><th>Warnings</th><th>Exams</th><th>Avg Score</th><th>Max Risk</th><th>Action</th></tr></thead>
                     <tbody>
                         {% for row in candidates %}
                         <tr>
                             <td>{{ row.user.full_name }}<small class="d-block text-secondary">Roll: {{ row.roll_number }}</small></td>
-                            <td>{{ row.user.email or "-" }}</td>
+                            <td>{{ row.user.email or "-" }}<small class="d-block text-secondary">{{ row.user.phone_number or "-" }}</small></td>
                             <td><span class="status-pill {{ 'ok' if row.verification_status == 'verified' else 'warn' }}">{{ row.verification_status.replace("_", " ").title() }}</span></td>
                             <td>{{ row.warning_count }}</td>
                             <td>{{ row.exams_taken }}</td>

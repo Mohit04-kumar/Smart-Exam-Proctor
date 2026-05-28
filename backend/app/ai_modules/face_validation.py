@@ -26,6 +26,7 @@ class FaceValidationResult:
     metrics: dict[str, Any]
     face_box: dict[str, float] | None = None
     challenge_passed: bool = False
+    spoof: bool = False
 
     def as_dict(self) -> dict[str, Any]:
         return {
@@ -36,6 +37,7 @@ class FaceValidationResult:
             "metrics": self.metrics,
             "face_box": self.face_box,
             "challenge_passed": self.challenge_passed,
+            "spoof": self.spoof,
         }
 
 
@@ -51,7 +53,7 @@ class FaceValidationService:
     }
 
     def __init__(self) -> None:
-        self.face_tracker = FaceTracker(max_faces=3)
+        self.face_tracker = FaceTracker(max_faces=3, static_image_mode=True)
 
     def validate_capture(
         self,
@@ -104,12 +106,18 @@ class FaceValidationService:
             }
         distance = float(face_recognition.face_distance([np.array(reference_encoding)], encodings[0])[0])
         confidence = max(0.0, min(1.0, 1.0 - distance))
+        similarity_percent = round(confidence * 100, 2)
+        threshold = float(current_app.config.get("FACE_MATCH_THRESHOLD_PERCENT", 70))
+        exam_threshold = max(60.0, threshold - 10)
+        matched = similarity_percent >= exam_threshold
         return {
             "available": True,
-            "matched": distance <= 0.48,
-            "confidence": round(confidence * 100, 2),
+            "matched": matched,
+            "confidence": similarity_percent,
             "distance": round(distance, 4),
-            "message": "Identity matched." if distance <= 0.48 else "Face does not match the registered identity.",
+            "threshold": threshold,
+            "exam_threshold": exam_threshold,
+            "message": "Identity matched." if matched else "Face does not match the registered identity.",
         }
 
     def save_live_face_image(self, frame: np.ndarray, roll_number: str, prefix: str = "live") -> str:
@@ -137,10 +145,13 @@ class FaceValidationService:
 
         brightness = self._brightness(frame)
         blur_score = self._blur_score(frame)
+        spoof = self._spoof_suspected(frame, brightness, blur_score)
         metrics: dict[str, Any] = {
             "face_count": face_count,
             "brightness": round(brightness, 2),
             "blur_score": round(blur_score, 2),
+            "blur": round(blur_score, 2),
+            "spoof": spoof,
             "head_pose": analysis.get("head_pose", {}),
             "head_direction": analysis.get("head_direction", "unknown"),
         }
@@ -167,39 +178,51 @@ class FaceValidationService:
             }
         )
 
-        if size_ratio < 0.11:
+        min_size_ratio = 0.08 if not strict_pose else 0.11
+        max_size_ratio = 0.55 if not strict_pose else 0.48
+        max_center_offset = 0.25 if not strict_pose else 0.18
+        min_brightness = 45 if not strict_pose else 55
+        min_blur_score = 35 if not strict_pose else 45
+        min_visibility = 0.70 if not strict_pose else 0.88
+
+        if size_ratio < min_size_ratio:
             messages.append("Face is too far from camera.")
             guidance = "Move closer"
-        elif size_ratio > 0.48:
+        elif size_ratio > max_size_ratio:
             messages.append("Face is too close to camera.")
             guidance = "Move back slightly"
 
-        if center_offset > 0.18:
+        if center_offset > max_center_offset:
             messages.append("Face is not centered.")
             guidance = "Center your face"
-        if brightness < 55:
+        if brightness < min_brightness:
             messages.append("Lighting is too low.")
             guidance = "Improve lighting"
-        if blur_score < 45:
+        if blur_score < min_blur_score:
             messages.append("Image is blurry.")
             guidance = "Hold steady"
-        if visibility < 0.88 or not keypoints_visible:
+        if visibility < min_visibility or (strict_pose and not keypoints_visible):
             messages.append("Eyes, nose, and mouth must be clearly visible.")
             guidance = "Remove covering and face camera"
+        if not strict_pose and not keypoints_visible and visibility >= min_visibility:
+            guidance = "Try to keep your face centered and well lit"
         if not pose_valid:
             messages.append("Face angle is not valid.")
             guidance = "Look straight at the camera"
+        if spoof:
+            messages.append("Spoof or fake image is suspected.")
+            guidance = "Use a real, clear face photo"
 
         quality_scores = [
             min(1.0, brightness / 90),
             min(1.0, blur_score / 90),
             max(0.0, 1 - (center_offset / 0.24)),
-            1.0 if 0.11 <= size_ratio <= 0.48 else 0.35,
+            1.0 if min_size_ratio <= size_ratio <= max_size_ratio else 0.35,
             visibility,
             1.0 if pose_valid else 0.35,
         ]
         confidence = float(np.mean(quality_scores) * 100)
-        valid = not messages and confidence >= 70
+        valid = not messages and confidence >= (65 if not strict_pose else 70)
         if challenge and not challenge_passed:
             valid = False
 
@@ -212,6 +235,7 @@ class FaceValidationService:
             metrics=metrics,
             face_box={k: face_box[k] for k in ("x", "y", "width", "height")},
             challenge_passed=challenge_passed,
+            spoof=spoof,
         )
 
     def _brightness(self, frame: np.ndarray) -> float:
@@ -221,6 +245,13 @@ class FaceValidationService:
     def _blur_score(self, frame: np.ndarray) -> float:
         gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
         return float(cv2.Laplacian(gray, cv2.CV_64F).var())
+
+    def _spoof_suspected(self, frame: np.ndarray, brightness: float, blur_score: float) -> bool:
+        gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
+        contrast = float(np.std(gray))
+        extreme_lighting = brightness < 10 or brightness > 245
+        flat_image = contrast < 12 and blur_score < 30
+        return bool(extreme_lighting and blur_score < 30 or flat_image)
 
     def _landmark_box(self, landmarks: list[Any], width: int, height: int) -> dict[str, float]:
         xs = [float(item.x) for item in landmarks if 0 <= float(item.x) <= 1]
@@ -285,6 +316,25 @@ class FaceValidationService:
     def _blink_detected(self, landmarks: list[Any]) -> bool:
         if len(landmarks) <= 386:
             return False
-        left_ratio = abs(landmarks[159].y - landmarks[145].y) / max(abs(landmarks[33].x - landmarks[133].x), 1e-6)
-        right_ratio = abs(landmarks[386].y - landmarks[374].y) / max(abs(landmarks[362].x - landmarks[263].x), 1e-6)
-        return float(np.mean([left_ratio, right_ratio])) < 0.18
+        try:
+            left_eye_top = landmarks[159].y
+            left_eye_bottom = landmarks[145].y
+            left_eye_left = landmarks[33].x
+            left_eye_right = landmarks[133].x
+            right_eye_top = landmarks[386].y
+            right_eye_bottom = landmarks[374].y
+            right_eye_left = landmarks[362].x
+            right_eye_right = landmarks[263].x
+            
+            left_vertical = abs(left_eye_top - left_eye_bottom)
+            left_horizontal = max(abs(left_eye_right - left_eye_left), 1e-6)
+            right_vertical = abs(right_eye_top - right_eye_bottom)
+            right_horizontal = max(abs(right_eye_right - right_eye_left), 1e-6)
+            
+            left_ratio = left_vertical / left_horizontal
+            right_ratio = right_vertical / right_horizontal
+            avg_ratio = float(np.mean([left_ratio, right_ratio]))
+            
+            return avg_ratio < 0.28
+        except (AttributeError, IndexError, ZeroDivisionError):
+            return True

@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import io
 
-from flask import Blueprint, Response, flash, redirect, render_template, request, session, url_for
+from flask import Blueprint, Response, flash, jsonify, redirect, render_template, request, session, url_for
 from flask_login import current_user, login_required
 
 from app.services.audit_service import log_activity
@@ -15,14 +15,89 @@ from app.services.exam_service import (
     grade_answers,
     public_questions,
     report_dataframe,
+    report_summary,
 )
-from app.services.identity_service import identity_verified_for_session
+from app.services.identity_service import (
+    clear_identity_session,
+    identity_verified_for_session,
+    liveness_confirmed_for_session,
+    spoof_detected_for_session,
+)
 from app.services.student_service import get_exam_logs, get_student_dashboard_context
 from app.services.user_service import update_student_profile
 from app.utils.security import save_profile_image, student_required
 
 
 student_bp = Blueprint("student", __name__)
+
+START_BLOCKED_MESSAGE = (
+    "Unable to start exam. Please ensure camera, microphone, and identity verification are successful."
+)
+
+
+def _bool_payload_value(payload, key: str, default: bool = False) -> bool:
+    if hasattr(payload, "get"):
+        value = payload.get(key, default)
+    else:
+        value = default
+    if isinstance(value, str):
+        return value.lower() in {"1", "true", "yes", "on"}
+    return bool(value)
+
+
+def _device_status_from_payload(payload) -> dict[str, bool]:
+    return {
+        "webcam": _bool_payload_value(payload, "webcam_permission"),
+        "microphone": _bool_payload_value(payload, "microphone_permission"),
+        "browser_compatible": _bool_payload_value(payload, "browser_compatible"),
+        "fullscreen": _bool_payload_value(payload, "fullscreen_active"),
+        "session_valid": current_user.is_authenticated and current_user.status == "active",
+        "tab_focused": _bool_payload_value(payload, "tab_focused", True),
+    }
+
+
+def _persist_device_status(device: dict[str, bool]) -> None:
+    session["webcam_permission"] = device["webcam"]
+    session["microphone_permission"] = device["microphone"]
+    session["browser_compatible"] = device["browser_compatible"]
+    session["fullscreen_active"] = device["fullscreen"]
+    session["tab_focused"] = device["tab_focused"]
+    session["device_check_passed"] = all(device.values())
+
+
+def _exam_readiness(user) -> dict:
+    has_registered_face = bool(user.profile_image and user.get_face_encoding())
+    device = {
+        "webcam": bool(session.get("webcam_permission", False)),
+        "microphone": bool(session.get("microphone_permission", False)),
+        "browser_compatible": bool(session.get("browser_compatible", False)),
+        "fullscreen": bool(session.get("fullscreen_active", False)),
+        "session_valid": current_user.is_authenticated and current_user.status == "active",
+        "tab_focused": bool(session.get("tab_focused", True)),
+    }
+    identity = {"verified": has_registered_face and identity_verified_for_session(user)}
+    liveness = {"confirmed": has_registered_face and liveness_confirmed_for_session(user)}
+    spoof = {"passed": not spoof_detected_for_session(user)}
+    ready = (
+        has_registered_face
+        and all(device.values())
+        and identity["verified"]
+        and liveness["confirmed"]
+        and spoof["passed"]
+    )
+    return {
+        "device": device,
+        "identity": identity,
+        "liveness": liveness,
+        "spoof": spoof,
+        "profile_complete": has_registered_face,
+        "ready": ready,
+        "message": "Ready to start exam." if ready else START_BLOCKED_MESSAGE,
+    }
+
+
+def _wants_json() -> bool:
+    return request.is_json or "application/json" in request.headers.get("Accept", "")
 
 
 @student_bp.route("/student/dashboard")
@@ -46,6 +121,7 @@ def dashboard():
 def profile():
     if request.method == "POST":
         full_name = request.form.get("full_name", current_user.full_name).strip()
+        phone_number = request.form.get("phone_number", current_user.phone_number or "").strip()
         new_email = request.form.get("email", current_user.email or "").strip().lower()
         profile_image_path = None
 
@@ -59,6 +135,7 @@ def profile():
         success, message = update_student_profile(
             current_user,
             full_name,
+            phone_number,
             new_email,
             profile_image=profile_image_path,
             send_verification_callback=send_verification_email,
@@ -77,39 +154,76 @@ def profile():
 @student_bp.route("/student/device-check")
 @student_required
 def device_check():
-    return render_template("student/device_check.html")
+    flash("Device and identity checks run automatically when you start the exam.", "info")
+    return redirect(url_for("student.dashboard"))
 
 
 @student_bp.route("/student/face-verification")
 @student_required
 def face_verification():
-    return render_template("student/face_verification.html")
+    flash("Identity verification happens automatically when you start the exam.", "info")
+    return redirect(url_for("student.dashboard"))
 
 
 @student_bp.route("/student/device-check/complete", methods=["POST"])
 @student_required
 def complete_device_check():
-    session["device_check_passed"] = True
-    log_activity(current_user.id, "device_check_passed")
-    flash("Device check completed. You can start the exam.", "success")
+    flash("Device checks are completed automatically from Start Exam.", "info")
     return redirect(url_for("student.dashboard"))
+
+
+@student_bp.route("/exam/precheck", methods=["POST"])
+@student_required
+def exam_precheck():
+    payload = request.get_json(silent=True) or request.form
+    if not current_user.profile_image or not current_user.get_face_encoding():
+        clear_identity_session()
+        return jsonify(_exam_readiness(current_user)), 400
+    device = _device_status_from_payload(payload)
+    _persist_device_status(device)
+    readiness = _exam_readiness(current_user)
+    if readiness["ready"]:
+        log_activity(
+            current_user.id,
+            "pre_exam_checks_passed",
+            metadata={
+                "device": readiness["device"],
+                "identity": readiness["identity"],
+                "liveness": readiness["liveness"],
+                "spoof": readiness["spoof"],
+            },
+            remarks="Unified pre-check completed successfully.",
+        )
+    return jsonify(readiness), 200 if readiness["ready"] else 400
 
 
 @student_bp.route("/exam/start", methods=["POST"])
 @student_required
 def start_exam():
-    if not identity_verified_for_session(current_user):
-        flash("Complete live AI face verification before starting the exam.", "warning")
-        return redirect(url_for("student.face_verification"))
-    if not session.get("device_check_passed"):
-        flash("Complete the device check before starting your exam.", "warning")
-        return redirect(url_for("student.device_check"))
+    readiness = _exam_readiness(current_user)
+    if not readiness["ready"]:
+        if _wants_json():
+            return jsonify(readiness), 400
+        flash(START_BLOCKED_MESSAGE, "warning")
+        return redirect(url_for("student.dashboard"))
     exam = create_exam(
         current_user,
         browser_info=request.headers.get("User-Agent", ""),
         device_check_passed=True,
     )
-    log_activity(current_user.id, "exam_started", exam_id=exam.id)
+    log_activity(
+        current_user.id,
+        "exam_started",
+        exam_id=exam.id,
+        metadata={
+            "identity_verification": "passed",
+            "liveness_verification": "passed",
+            "spoof_detection": "passed",
+            "device_checks": readiness["device"],
+        },
+    )
+    if _wants_json():
+        return jsonify({"redirect": url_for("student.exam_page", exam_id=exam.id), "exam_id": exam.id})
     return redirect(url_for("student.exam_page", exam_id=exam.id))
 
 
@@ -141,7 +255,13 @@ def report(exam_id: int):
         flash("You can only view your own reports.", "danger")
         return redirect(url_for("student.dashboard"))
     logs = get_exam_logs(exam.id, limit=300)
-    return render_template("reports/report.html", exam=exam, logs=logs, grade=grade_answers(exam, exam.answers()))
+    return render_template(
+        "reports/report.html",
+        exam=exam,
+        logs=logs,
+        grade=grade_answers(exam, exam.answers()),
+        integrity=report_summary(exam, logs),
+    )
 
 
 @student_bp.route("/download/report/<int:exam_id>")

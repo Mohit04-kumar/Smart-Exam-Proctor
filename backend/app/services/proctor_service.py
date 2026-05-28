@@ -45,17 +45,21 @@ def _persist_proctor_events(
             continue
 
         warning_level = int(event.get("warning_level", 1) or 1)
+        event_type = str(event.get("event_type", "unknown"))
+        severity = str(event.get("severity", "low")).lower()
+        confidence = float(event.get("confidence", 0.0) or 0.0)
+        timestamp = utc_now()
         event_screenshot_path = None
-        if frame is not None and (warning_level >= 2 or event.get("severity") in {"high", "critical"}):
-            event_screenshot_path = save_frame_screenshot(frame, user.id, exam.id, event.get("event_type", "event"))
+        if frame is not None and (warning_level >= 2 or severity in {"high", "critical"}):
+            event_screenshot_path = save_frame_screenshot(frame, user.id, exam.id, event_type)
             screenshot_path = event_screenshot_path
             db.session.add(
                 Screenshot(
                     user_id=user.id,
                     exam_id=exam.id,
                     path=event_screenshot_path,
-                    reason=event.get("event_type", "event"),
-                    timestamp=utc_now(),
+                    reason=event_type,
+                    timestamp=timestamp,
                 )
             )
 
@@ -63,11 +67,11 @@ def _persist_proctor_events(
             CheatingLog(
                 user_id=user.id,
                 exam_id=exam.id,
-                event_type=event.get("event_type", "unknown"),
-                severity=event.get("severity", "low"),
-                confidence=float(event.get("confidence", 0.0) or 0.0),
+                event_type=event_type,
+                severity=severity,
+                confidence=confidence,
                 message=event.get("message", ""),
-                timestamp=utc_now(),
+                timestamp=timestamp,
                 screenshot_path=event_screenshot_path,
                 metadata_json=json.dumps(event.get("metadata", {})),
                 risk_score=float(risk_score or 0.0),
@@ -77,16 +81,28 @@ def _persist_proctor_events(
         )
         log_activity(
             user.id,
-            f"proctor_{event.get('event_type', 'unknown')}",
+            f"proctor_{event_type}",
             exam_id=exam.id,
             metadata={
-                "severity": event.get("severity", "low"),
+                "severity": severity,
                 "warning_level": warning_level,
                 "score_delta": event.get("score_delta", 0.0),
                 "risk_score": risk_score,
             },
         )
-        logged_events.append(event)
+        logged_events.append(
+            {
+                **event,
+                "event_type": event_type,
+                "event": event_type,
+                "severity": severity,
+                "severity_label": severity.title(),
+                "confidence": confidence,
+                "confidence_score": round(confidence * 100, 2),
+                "description": event.get("message", ""),
+                "timestamp": timestamp,
+            }
+        )
 
     if logged_events:
         user.warning_count = int(user.warning_count or 0) + sum(

@@ -82,7 +82,8 @@ window.EXAM_CONFIG = {
     browserEventUrl: "{{ url_for('api.proctor_browser_event') }}",
     reportUrl: "{{ url_for('student.report', exam_id=exam.id) }}",
     frameIntervalMs: {{ config.PROCTOR_FRAME_INTERVAL_MS }},
-    warningLimit: 5
+    warningLimit: 5,
+    autoStart: true
 };
 </script>
 <script src="{{ url_for('static', filename='js/exam.js') }}"></script>

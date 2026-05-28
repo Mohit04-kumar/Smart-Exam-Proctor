@@ -68,6 +68,7 @@ def authenticate_user(username: str, password: str, role: str = "student") -> Op
 def register_student(
     full_name: str,
     username: str,
+    phone_number: str,
     email: str,
     password: str,
     *,
@@ -79,6 +80,7 @@ def register_student(
         roll_number=normalized_roll,
         role="student",
         full_name=full_name,
+        phone_number=phone_number.strip(),
         email=email,
         email_verified=False,
         verification_status="pending",
@@ -101,11 +103,13 @@ def record_user_login(user: User) -> User:
 def update_student_profile(
     user: User,
     full_name: str,
+    phone_number: str,
     email: str,
     profile_image: str | None = None,
     send_verification_callback: Callable[[User], None] | None = None,
 ) -> tuple[bool, str]:
     user.full_name = full_name.strip() or user.full_name
+    user.phone_number = phone_number.strip()
     normalized_email = email.strip().lower()
 
     if normalized_email and normalized_email != (user.email or ""):

@@ -23,8 +23,14 @@
         <section class="metric-grid" id="summary">
             <article class="metric-card"><span>Score</span><strong>{{ "%.1f"|format(exam.score_percent) }}%</strong><i class="bi bi-award"></i></article>
             <article class="metric-card"><span>Correct</span><strong>{{ exam.correct_answers }}/{{ exam.total_questions }}</strong><i class="bi bi-check-circle"></i></article>
-            <article class="metric-card"><span>Risk</span><strong>{{ "%.1f"|format(exam.cheating_score) }}%</strong><i class="bi bi-exclamation-triangle"></i></article>
-            <article class="metric-card"><span>Warnings</span><strong>{{ logs|length }}</strong><i class="bi bi-exclamation-octagon"></i></article>
+            <article class="metric-card"><span>Suspicion Score</span><strong>{{ "%.1f"|format(integrity.suspicion_score) }}%</strong><i class="bi bi-exclamation-triangle"></i></article>
+            <article class="metric-card"><span>Total Violations</span><strong>{{ integrity.total_violations }}</strong><i class="bi bi-exclamation-octagon"></i></article>
+        </section>
+        <section class="metric-grid">
+            <article class="metric-card"><span>Identity</span><strong>{{ integrity.identity_verification.title() }}</strong><i class="bi bi-person-check"></i></article>
+            <article class="metric-card"><span>Liveness</span><strong>{{ integrity.liveness_verification.title() }}</strong><i class="bi bi-lightning-charge"></i></article>
+            <article class="metric-card"><span>Spoof Check</span><strong>{{ integrity.spoof_detection.title() }}</strong><i class="bi bi-shield-check"></i></article>
+            <article class="metric-card"><span>Integrity</span><strong>{{ integrity.final_integrity_result }}</strong><i class="bi bi-clipboard2-check"></i></article>
         </section>
         <section class="panel-block" id="answers">
             <div class="section-title"><h2>Answer Review</h2><span>{{ exam.title }}</span></div>

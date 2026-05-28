@@ -2,195 +2,98 @@
 {% block title %}Student Dashboard | Smart Exam Proctor{% endblock %}
 
 {% block content %}
-<div class="dashboard-layout">
+<div class="dashboard-layout student-dashboard-clean">
     <aside class="sidebar glass-panel">
         <a class="sidebar-brand" href="{{ url_for('student.dashboard') }}"><i class="bi bi-shield-check"></i><span>Exam Portal</span></a>
         <nav class="sidebar-nav">
             <a class="active" href="{{ url_for('student.dashboard') }}"><i class="bi bi-grid"></i> Dashboard</a>
-            <a href="{{ url_for('student.device_check') }}"><i class="bi bi-pc-display"></i> Device Check</a>
-            <a href="{{ url_for('student.face_verification') }}"><i class="bi bi-person-check"></i> Face Verify</a>
             <a href="{{ url_for('student.profile') }}"><i class="bi bi-person"></i> Profile</a>
-            <a href="#history"><i class="bi bi-clock-history"></i> History</a>
+            <a href="#history"><i class="bi bi-clock-history"></i> Reports</a>
         </nav>
         <a class="sidebar-logout" href="{{ url_for('auth.logout') }}"><i class="bi bi-box-arrow-left"></i> Logout</a>
     </aside>
 
     <main class="dashboard-main">
-        <header class="dashboard-header">
+        <header class="dashboard-header clean-dashboard-header">
             <div>
-                <p class="eyebrow">Candidate Portal</p>
+                <p class="eyebrow">Candidate portal</p>
                 <h1>Welcome, {{ current_user.full_name }}</h1>
+                <p class="muted-paragraph">Start your assessment when you are ready. Security checks run automatically in one flow.</p>
             </div>
             <a class="user-chip" href="{{ url_for('student.profile') }}" aria-label="Profile">
-                {% if current_user.profile_image %} 
+                {% if current_user.profile_image %}
                 <img src="{{ url_for('static', filename=current_user.profile_image|static_path) }}" alt="{{ current_user.full_name }}">
                 {% else %}
                 <i class="bi bi-person-circle" aria-hidden="true"></i>
                 {% endif %}
-                <span>{{ current_user.username }}</span>
+                <span>{{ current_user.roll_number or current_user.username }}</span>
             </a>
         </header>
 
-        <section class="student-hero">
-            <div class="panel-block progress-panel animate-in">
-                <div class="section-title">
-                    <h2>Progress snapshot</h2>
-                    <span>Track your exam readiness and latest performance</span>
-                </div>
-                {% set exam_count = exams|length %}
-                {% set avg_score = (exams|map(attribute='score_percent')|sum / exam_count) if exam_count else 0 %}
-                <div class="progress-header">
-                    <div>
-                        <p class="eyebrow">Learning momentum</p>
-                        <strong>{{ "%.0f"|format(avg_score) }}% average score</strong>
-                    </div>
-                    <div class="progress-label">{{ exam_count }} completed exams</div>
-                </div>
-                <div class="progress-scale">
-                    <div class="progress-fill" data-progress="{{ avg_score }}"></div>
-                </div>
-                <div class="progress-meta">
-                    <span><strong>{{ exam_count }}</strong> attempts</span>
-                    <span><strong>{{ logs|length }}</strong> warnings reviewed</span>
-                </div>
-                <div class="progress-pill-grid">
-                    <div class="progress-pill"><span>Completion</span><strong>{{ "%.0f"|format((exam_count / (exam_count + 3) * 100) if exam_count else 12) }}%</strong></div>
-                    <div class="progress-pill"><span>Last score</span><strong>{{ exams[-1].score_percent if exam_count else 0 }}%</strong></div>
-                    <div class="progress-pill"><span>Warnings</span><strong>{{ logs|length }}</strong></div>
-                </div>
-            </div>
-
-            <div class="panel-block tools-panel animate-in">
-                <div class="section-title">
-                    <h2>Quick tools</h2>
-                    <span>Multi-option actions for a smoother journey</span>
-                </div>
-                <div class="tool-grid">
-                    <a class="tool-card" href="{{ url_for('student.device_check') }}">
-                        <i class="bi bi-pc-display"></i>
-                        <div>
-                            <strong>Device check</strong>
-                            <span>Verify webcam, mic, and network</span>
-                        </div>
-                    </a>
-                    <a class="tool-card" href="{{ url_for('student.face_verification') }}">
-                        <i class="bi bi-person-check"></i>
-                        <div>
-                            <strong>Face verification</strong>
-                            <span>Pass live identity and liveness checks</span>
-                        </div>
-                    </a>
-                    <a class="tool-card" href="{{ url_for('student.profile') }}">
-                        <i class="bi bi-person-badge"></i>
-                        <div>
-                            <strong>Profile settings</strong>
-                            <span>Update your details and security</span>
-                        </div>
-                    </a>
-                    <a class="tool-card" href="#history">
-                        <i class="bi bi-clock-history"></i>
-                        <div>
-                            <strong>Exam history</strong>
-                            <span>Review past performance at a glance</span>
-                        </div>
-                    </a>
-                    <a class="tool-card" href="{{ url_for('student.dashboard') }}">
-                        <i class="bi bi-lightbulb"></i>
-                        <div>
-                            <strong>Performance tips</strong>
-                            <span>See how to improve your next exam</span>
-                        </div>
-                    </a>
-                </div>
-            </div>
-        </section>
-
-        <section class="exam-launch panel-block">
+        <section class="exam-launch panel-block clean-exam-card">
             <div>
-                <p class="eyebrow">Active assessment</p>
+                <p class="eyebrow">Active exam</p>
                 <h2>{{ exam_template.title }}</h2>
-                <p>{{ exam_template.description or "Fullscreen, webcam, microphone, and monitoring checks are required before launch." }}</p>
+                <p>{{ exam_template.description or "Camera, microphone, fullscreen, identity, and liveness checks run automatically before the exam opens." }}</p>
                 <div class="launch-meta">
                     <span><i class="bi bi-clock"></i> {{ duration_minutes }} minutes</span>
                     <span><i class="bi bi-question-circle"></i> {{ exam_template.questions()|length }} questions</span>
-                    <span><i class="bi bi-person-check"></i> {{ current_user.verification_status.replace("_", " ").title() }}</span>
-                    <span class="{{ 'text-success' if device_ready else 'text-warning' }}"><i class="bi bi-pc-display"></i> {{ 'Device ready' if device_ready else 'Device check needed' }}</span>
+                    <span><i class="bi bi-camera-video"></i> Camera and mic</span>
+                    <span><i class="bi bi-person-check"></i> Face match</span>
                 </div>
             </div>
             <div class="launch-actions">
-                <a class="btn btn-ghost" href="{{ url_for('student.device_check') }}"><i class="bi bi-pc-display"></i> Check Device</a>
-                <a class="btn btn-ghost" href="{{ url_for('student.face_verification') }}"><i class="bi bi-person-check"></i> Verify Face</a>
-                <form method="post" action="{{ url_for('student.start_exam') }}">
-                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                    <button class="btn btn-primary btn-lg" type="submit"><i class="bi bi-play-fill"></i> Start Secure Exam</button>
-                </form>
+                <button
+                    class="btn btn-primary btn-lg"
+                    id="startExamPrecheck"
+                    type="button"
+                    data-precheck-url="{{ url_for('student.exam_precheck') }}"
+                    data-start-url="{{ url_for('student.start_exam') }}"
+                >
+                    <i class="bi bi-play-fill"></i> Start Exam
+                </button>
             </div>
         </section>
 
-        <section class="metric-grid animate-in">
-            <article class="metric-card"><span>Email</span><strong>{{ "Verified" if current_user.email_verified else "Pending" }}</strong><i class="bi bi-envelope-check"></i></article>
-            <article class="metric-card"><span>Attempts</span><strong>{{ exams|length }}</strong><i class="bi bi-journal-check"></i></article>
-            <article class="metric-card"><span>Recent Warnings</span><strong>{{ logs|length }}</strong><i class="bi bi-exclamation-triangle"></i></article>
-            <article class="metric-card"><span>Status</span><strong>{{ current_user.status.title() }}</strong><i class="bi bi-person-check"></i></article>
-        </section>
-
-        <section class="panel-block status-panel animate-in">
-            <div class="section-title"><h2>Event highlights</h2><span>Most common warning categories from your exams</span></div>
-            <div class="status-grid">
-                {% for event, count in student_metrics.event_counts.items() %}
-                <span class="status-chip info">{{ event.title() }}: {{ count }}</span>
-                {% else %}
-                <p class="empty-state">No warning events have been logged yet.</p>
-                {% endfor %}
-            </div>
-        </section>
-
-        <section class="dashboard-grid animate-in">
-            <div class="panel-block chart-panel">
-                <div class="section-title"><h2>Performance trend</h2><span>Score and risk for recent attempts</span></div>
-                <canvas id="studentScoreChart" height="180"></canvas>
-            </div>
-            <div class="panel-block chart-panel">
-                <div class="section-title"><h2>Warning overview</h2><span>Recent events by severity</span></div>
-                <canvas id="studentSeverityChart" height="180"></canvas>
-            </div>
-        </section>
-
-        <section class="dashboard-grid">
-            <div class="panel-block" id="history">
-                <div class="section-title"><h2>Exam History</h2><span>Your latest attempts</span></div>
-                <div class="report-list">
-                    {% for exam in exams %}
-                    <a class="report-row" href="{{ url_for('student.report', exam_id=exam.id) }}">
-                        <div><strong>{{ exam.title }}</strong><small>{{ exam.started_at }} - {{ exam.status.replace("_", " ").title() }}</small></div>
-                        <span>{{ "%.1f"|format(exam.score_percent) }}%</span>
-                    </a>
-                    {% else %}
-                    <p class="empty-state">No exam history yet.</p>
-                    {% endfor %}
-                </div>
-            </div>
-
-            <div class="panel-block">
-                <div class="section-title"><h2>Recent Warnings</h2><span>Proctoring logs</span></div>
-                <div class="log-list">
-                    {% for log in logs %}
-                    <div class="log-item severity-{{ log.severity }}">
-                        <div><strong>{{ log.event_type.replace("_", " ").title() }}</strong><p>{{ log.message }}</p><small>{{ log.timestamp }} - Level {{ log.warning_level }}</small></div>
-                        <span>+{{ "%.0f"|format(log.score_delta) }}</span>
+        <section class="panel-block" id="history">
+            <div class="section-title"><h2>Previous reports</h2><span>Your latest exam attempts</span></div>
+            <div class="report-list compact-history">
+                {% for exam in exams %}
+                <a class="report-row" href="{{ url_for('student.report', exam_id=exam.id) }}">
+                    <div>
+                        <strong>{{ exam.title }}</strong>
+                        <small>{{ exam.started_at }} - {{ exam.status.replace("_", " ").title() }}</small>
                     </div>
-                    {% else %}
-                    <p class="empty-state">No warnings logged for your account.</p>
-                    {% endfor %}
-                </div>
+                    <span>{{ "%.1f"|format(exam.score_percent) }}%</span>
+                </a>
+                {% else %}
+                <p class="empty-state">No reports yet. Your completed exams will appear here.</p>
+                {% endfor %}
             </div>
         </section>
     </main>
 </div>
 
+<section class="precheck-screen" id="examPrecheckOverlay" aria-labelledby="examPrecheckTitle" hidden>
+    <div class="secure-dialog precheck-dialog">
+        <div class="secure-dialog-icon"><i class="bi bi-shield-lock"></i></div>
+        <p class="eyebrow">Secure exam launch</p>
+        <h2 id="examPrecheckTitle">Preparing secure exam environment</h2>
+        <p id="examPrecheckMessage">Checking camera</p>
+        <video id="examPrecheckVideo" autoplay playsinline muted hidden></video>
+        <canvas id="examPrecheckCanvas" hidden></canvas>
+        <div class="precheck-status-list">
+            <span id="precheckCamera"><i class="bi bi-camera-video"></i> Checking Camera</span>
+            <span id="precheckMicrophone"><i class="bi bi-mic"></i> Checking Microphone</span>
+            <span id="precheckFullscreen"><i class="bi bi-fullscreen"></i> Activating Fullscreen</span>
+            <span id="precheckIdentity"><i class="bi bi-person-check"></i> Verifying Identity</span>
+            <span id="precheckLiveness"><i class="bi bi-lightning-charge"></i> Confirming Liveness</span>
+        </div>
+        <small id="examPrecheckDetail">This usually takes a few seconds.</small>
+    </div>
+</section>
 {% endblock %}
 
 {% block scripts %}
-<script>window.STUDENT_ANALYTICS = {{ student_metrics|tojson }};</script>
-<script src="{{ url_for('static', filename='js/analytics.js') }}"></script>
+<script src="{{ url_for('static', filename='js/exam-precheck.js') }}"></script>
 {% endblock %}

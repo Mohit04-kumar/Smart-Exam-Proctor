@@ -6,7 +6,7 @@ from typing import Any, Optional
 import pandas as pd
 
 from app.extensions import db
-from app.models import CheatingLog, Exam, ExamTemplate, User, utc_now
+from app.models import ActivityLog, CheatingLog, Exam, ExamTemplate, User, utc_now
 from app.services.schema_service import DEFAULT_QUESTIONS
 
 try:
@@ -296,8 +296,40 @@ def update_exam_risk(exam: Exam, risk_score: float, microphone_noise_score: floa
     db.session.commit()
 
 
+def integrity_result(score: float, logs: list[CheatingLog]) -> str:
+    severity_counts = {severity: 0 for severity in ("low", "medium", "high", "critical")}
+    for log in logs:
+        severity_counts[str(log.severity or "low").lower()] = severity_counts.get(str(log.severity or "low").lower(), 0) + 1
+
+    if severity_counts.get("critical", 0) or score >= 75:
+        return "Critical"
+    if severity_counts.get("high", 0) >= 2 or score >= 45:
+        return "Suspicious"
+    if logs or score >= 15:
+        return "Warning"
+    return "Clean"
+
+
+def report_summary(exam: Exam, logs: list[CheatingLog]) -> dict[str, Any]:
+    start_log = (
+        ActivityLog.query.filter_by(exam_id=exam.id, activity="exam_started")
+        .order_by(ActivityLog.timestamp.desc())
+        .first()
+    )
+    metadata = start_log.metadata_dict() if start_log else {}
+    return {
+        "total_violations": len(logs),
+        "suspicion_score": round(float(exam.cheating_score or 0), 2),
+        "identity_verification": metadata.get("identity_verification", "passed" if exam.student.verification_status == "verified" else "not confirmed"),
+        "liveness_verification": metadata.get("liveness_verification", "not confirmed"),
+        "spoof_detection": metadata.get("spoof_detection", "not confirmed"),
+        "final_integrity_result": integrity_result(float(exam.cheating_score or 0), logs),
+    }
+
+
 def report_dataframe(exam: Exam, logs: list[CheatingLog]) -> pd.DataFrame:
     grade = grade_answers(exam, exam.answers())
+    summary = report_summary(exam, logs)
     rows = [
         {
             "section": "Exam Summary",
@@ -316,6 +348,36 @@ def report_dataframe(exam: Exam, logs: list[CheatingLog]) -> pd.DataFrame:
             "item": "AI Risk Score",
             "value": f"{exam.cheating_score}%",
             "timestamp": exam.submitted_at or "",
+        },
+        {
+            "section": "Exam Summary",
+            "item": "Total Violations",
+            "value": summary["total_violations"],
+            "timestamp": exam.submitted_at or "",
+        },
+        {
+            "section": "Exam Summary",
+            "item": "Final Integrity Result",
+            "value": summary["final_integrity_result"],
+            "timestamp": exam.submitted_at or "",
+        },
+        {
+            "section": "Verification",
+            "item": "Identity",
+            "value": summary["identity_verification"],
+            "timestamp": exam.started_at,
+        },
+        {
+            "section": "Verification",
+            "item": "Liveness",
+            "value": summary["liveness_verification"],
+            "timestamp": exam.started_at,
+        },
+        {
+            "section": "Verification",
+            "item": "Spoof Detection",
+            "value": summary["spoof_detection"],
+            "timestamp": exam.started_at,
         },
     ]
     for item in grade["detail"]:
