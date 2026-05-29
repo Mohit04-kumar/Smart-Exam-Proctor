@@ -19,16 +19,26 @@ from .services.user_service import get_user_by_id
 def create_app(config_object: type[Config] | None = None) -> Flask:
     frontend_templates = Path(__file__).resolve().parents[2] / "frontend" / "templates"
     nested_templates = frontend_templates / "templates"
-    app = Flask(
-        __name__,
-        template_folder=str(frontend_templates),
-        static_folder="static",
-        static_url_path="/static",
-    )
-    template_loaders = [FileSystemLoader(str(frontend_templates))]
-    if nested_templates.is_dir():
-        template_loaders.append(FileSystemLoader(str(nested_templates)))
-    app.jinja_loader = ChoiceLoader(template_loaders)
+    if frontend_templates.is_dir():
+        app = Flask(
+            __name__,
+            template_folder=str(frontend_templates),
+            static_folder="static",
+            static_url_path="/static",
+        )
+        template_loaders = [FileSystemLoader(str(frontend_templates))]
+        if nested_templates.is_dir():
+            template_loaders.append(FileSystemLoader(str(nested_templates)))
+        app.jinja_loader = ChoiceLoader(template_loaders)
+    else:
+        # If the frontend templates directory isn't available (for example when
+        # frontend is deployed separately), fall back to the package default
+        # template loading so the backend can still run without errors.
+        app = Flask(
+            __name__,
+            static_folder="static",
+            static_url_path="/static",
+        )
 
     config_name = app.config.get("ENV") or "default"
     app.config.from_object(config_object or CONFIG_BY_NAME.get(config_name, CONFIG_BY_NAME["default"]))

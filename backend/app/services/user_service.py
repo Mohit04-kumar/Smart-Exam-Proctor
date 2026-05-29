@@ -151,3 +151,13 @@ def suspend_user(user: User) -> User:
 
 def activate_user(user: User) -> User:
     return set_user_status(user, "active")
+
+
+def delete_student_by_id(user_id: int) -> Optional[User]:
+    user = get_student_by_id(user_id)
+    if not user:
+        return None
+
+    db.session.delete(user)
+    db.session.commit()
+    return user

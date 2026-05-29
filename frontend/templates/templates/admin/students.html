@@ -35,6 +35,10 @@
                                 {% else %}
                                 <form method="post" action="{{ url_for('admin.activate_student', user_id=row.user.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-sm btn-primary" type="submit"><i class="bi bi-check-circle"></i> Activate</button></form>
                                 {% endif %}
+                                <form method="post" action="{{ url_for('admin.delete_student', user_id=row.user.id) }}" onsubmit="return confirm('Delete this student account permanently?');">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <button class="btn btn-sm btn-danger mt-2" type="submit"><i class="bi bi-trash"></i> Delete</button>
+                                </form>
                             </td>
                         </tr>
                         {% else %}<tr><td colspan="8" class="text-center text-secondary">No students found.</td></tr>{% endfor %}

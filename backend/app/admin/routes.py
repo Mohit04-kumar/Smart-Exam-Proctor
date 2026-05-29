@@ -27,7 +27,7 @@ from ..services.exam_service import (
     set_active_exam_template,
     update_exam_template,
 )
-from ..services.user_service import change_student_status
+from ..services.user_service import change_student_status, delete_student_by_id
 from ..utils.security import admin_required
 
 
@@ -74,6 +74,18 @@ def activate_student(user_id: int):
         return redirect(url_for("admin.students"))
     log_activity(current_user.id, "student_activated", metadata={"student_id": user.id})
     flash(f"{user.full_name} is active again.", "success")
+    return redirect(request.referrer or url_for("admin.students"))
+
+
+@admin_bp.route("/admin/students/<int:user_id>/delete", methods=["POST"])
+@admin_required
+def delete_student(user_id: int):
+    user = delete_student_by_id(user_id)
+    if not user:
+        flash("Student not found.", "danger")
+        return redirect(url_for("admin.students"))
+    log_activity(current_user.id, "student_deleted", metadata={"student_id": user.id})
+    flash(f"{user.full_name} has been deleted.", "success")
     return redirect(request.referrer or url_for("admin.students"))
 
 

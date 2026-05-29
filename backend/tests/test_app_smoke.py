@@ -63,6 +63,38 @@ def test_admin_dashboard_access():
     assert b"Proctoring Dashboard" in response.data
 
 
+def test_admin_can_delete_student_account():
+    app = make_app()
+    client = app.test_client()
+
+    with app.app_context():
+        user = User(
+            username="delete_test",
+            roll_number="delete_test",
+            role="student",
+            full_name="Delete Test",
+            phone_number="0000000000",
+            email="delete_test@example.com",
+            email_verified=False,
+            verification_status="pending",
+            warning_count=0,
+            status="active",
+            created_at="2026-01-01T00:00:00",
+        )
+        user.set_password("password123")
+        db.session.add(user)
+        db.session.commit()
+        user_id = user.id
+
+    client.post("/login", data={"username": "admin", "password": "admin123", "role": "admin"})
+    response = client.post(f"/admin/students/{user_id}/delete", follow_redirects=True)
+    assert response.status_code == 200
+    assert b"has been deleted" in response.data
+
+    with app.app_context():
+        assert User.query.get(user_id) is None
+
+
 def test_exam_lifecycle_submit():
     app = make_app()
     client = app.test_client()
@@ -91,6 +123,40 @@ def test_start_exam_requires_registered_profile_photo():
         assert response.status_code == 400
         assert response.json["profile_complete"] is False
         assert response.json["message"].startswith("Unable to start exam")
+
+
+def test_start_exam_allows_pre_exam_verification_without_stored_profile_image():
+    app = make_app()
+    client = app.test_client()
+    with client:
+        client.post("/login", data={"username": "student", "password": "student123", "role": "student"})
+        with app.app_context():
+            user = User.query.filter_by(username="student").first()
+            user.profile_image = None
+            user.face_encoding_json = None
+            user.verification_status = "verified"
+            user.set_pre_exam_face_encoding([0.0] * 128)
+            db.session.commit()
+            user_id = user.id
+        with client.session_transaction() as sess:
+            sess["identity_verified"] = True
+            sess["identity_verified_user_id"] = user_id
+            sess["liveness_confirmed"] = True
+            sess["liveness_verified_user_id"] = user_id
+            sess["spoof_detected"] = False
+            sess["spoof_detected_user_id"] = user_id
+            sess["webcam_permission"] = True
+            sess["microphone_permission"] = True
+            sess["browser_compatible"] = True
+            sess["fullscreen_active"] = True
+            sess["tab_focused"] = True
+            sess["device_check_passed"] = True
+        response = client.post("/exam/start", follow_redirects=False)
+        assert response.status_code == 302
+        with app.app_context():
+            exam = Exam.query.order_by(Exam.id.desc()).first()
+            assert exam is not None
+            assert exam.user_id == user_id
 
 
 def test_proctor_frame_api_no_face_logs():

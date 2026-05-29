@@ -4,6 +4,7 @@ from pathlib import Path
 from typing import Any
 
 import numpy as np
+from flask import current_app, has_app_context
 
 try:
     from ultralytics import YOLO
@@ -27,7 +28,7 @@ class YOLODetector:
         "tv": ("electronic_device", "high", "External screen detected."),
     }
 
-    def __init__(self, model_path: str | None = None, confidence_threshold: float = 0.45) -> None:
+    def __init__(self, model_path: str | None = None, confidence_threshold: float = 0.35) -> None:
         self.model_path = model_path or self._default_model_path()
         self.confidence_threshold = confidence_threshold
         self.model = None
@@ -52,7 +53,8 @@ class YOLODetector:
             names = result.names
             for box in result.boxes:
                 class_id = int(box.cls[0])
-                label = names.get(class_id, str(class_id))
+                raw_label = names.get(class_id, str(class_id))
+                label = str(raw_label).strip().lower()
                 confidence = float(box.conf[0])
                 xyxy = [round(float(value), 2) for value in box.xyxy[0].tolist()]
                 detected = {"label": label, "confidence": round(confidence, 4), "box": xyxy}
@@ -68,6 +70,13 @@ class YOLODetector:
                             "metadata": detected,
                         }
                     )
+                    if has_app_context():
+                        current_app.logger.debug(
+                            "suspicious_yolo_object detected=%s confidence=%s box=%s",
+                            label,
+                            confidence,
+                            xyxy,
+                        )
         return {"available": True, "objects": objects, "events": events, "message": "YOLOv8 active."}
 
     def _load_model(self) -> bool:
@@ -77,6 +86,8 @@ class YOLODetector:
         except Exception as exc:  # pragma: no cover
             self.load_error = str(exc)
             self.model = None
+            if has_app_context():
+                current_app.logger.error("YOLO model load error: %s", self.load_error)
             return False
 
     def _default_model_path(self) -> str:

@@ -40,8 +40,10 @@ class Config:
     """Application configuration loaded from environment variables."""
 
     SECRET_KEY = os.getenv("SECRET_KEY", "dev-change-this-secret-key")
-    JWT_SECRET_KEY = os.getenv("JWT_SECRET_KEY", SECRET_KEY)
+    JWT_SECRET_KEY = os.getenv("JWT_SECRET_KEY", os.getenv("JWT_SECRET", SECRET_KEY))
     FACE_ENCODING_SECRET = os.getenv("FACE_ENCODING_SECRET", SECRET_KEY)
+    CLOUDINARY_API_KEY = os.getenv("CLOUDINARY_API_KEY")
+    CLOUDINARY_SECRET = os.getenv("CLOUDINARY_SECRET")
 
     SQLALCHEMY_DATABASE_URI = resolve_database_uri(os.getenv("DATABASE_URL"))
     SQLALCHEMY_TRACK_MODIFICATIONS = False

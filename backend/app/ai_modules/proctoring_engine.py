@@ -69,7 +69,7 @@ class ProctoringEngine:
         "sustained_gaze_away": 0.68,
         "talking_detected": 0.70,
         "audio_noise": 0.72,
-        "mobile_phone": 0.68,
+        "mobile_phone": 0.45,
         "book_detected": 0.70,
         "paper_detected": 0.70,
         "electronic_device": 0.62,

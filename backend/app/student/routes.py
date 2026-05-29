@@ -65,8 +65,12 @@ def _persist_device_status(device: dict[str, bool]) -> None:
     session["device_check_passed"] = all(device.values())
 
 
+def _has_face_profile(user) -> bool:
+    return bool(user.get_face_encoding() or user.get_pre_exam_face_encoding())
+
+
 def _exam_readiness(user) -> dict:
-    has_registered_face = bool(user.profile_image and user.get_face_encoding())
+    has_registered_face = _has_face_profile(user)
     device = {
         "webcam": bool(session.get("webcam_permission", False)),
         "microphone": bool(session.get("microphone_permission", False)),
@@ -176,7 +180,7 @@ def complete_device_check():
 @student_required
 def exam_precheck():
     payload = request.get_json(silent=True) or request.form
-    if not current_user.profile_image or not current_user.get_face_encoding():
+    if not _has_face_profile(current_user):
         clear_identity_session()
         return jsonify(_exam_readiness(current_user)), 400
     device = _device_status_from_payload(payload)

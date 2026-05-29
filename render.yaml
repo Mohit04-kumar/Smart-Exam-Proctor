@@ -22,5 +22,8 @@ services:
       - key: PROFILE_UPLOAD_FOLDER
       - key: SCREENSHOT_FOLDER
       - key: MODEL_FOLDER
+      - key: CLOUDINARY_API_KEY
+      - key: CLOUDINARY_SECRET
+      - key: JWT_SECRET
       - key: PROCTOR_FRAME_INTERVAL_MS
       - key: PROCTOR_EVENT_COOLDOWN_SECONDS
