@@ -2,6 +2,7 @@ services:
   - type: web
     name: smart-exam-proctor-backend
     env: python
+    root: .
     region: oregon
     plan: free
     buildCommand: python -m pip install -r backend/requirements.txt
