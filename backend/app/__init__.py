@@ -5,8 +5,10 @@ from logging.handlers import RotatingFileHandler
 from pathlib import Path
 
 from flask import Flask, redirect, render_template, session, url_for
+from flask_cors import CORS
 from flask_wtf.csrf import CSRFError
 from jinja2 import ChoiceLoader, FileSystemLoader
+from werkzeug.middleware.proxy_fix import ProxyFix
 
 from config import CONFIG_BY_NAME, Config
 
@@ -39,6 +41,12 @@ def create_app(config_object: type[Config] | None = None) -> Flask:
             static_folder="static",
             static_url_path="/static",
         )
+
+    # Apply ProxyFix middleware so Flask correctly respects X-Forwarded-* headers when behind a reverse proxy like Railway/Render.
+    app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1, x_prefix=1)
+
+    # Enable Cross-Origin Resource Sharing (CORS) so Vercel can communicate with the backend
+    CORS(app, supports_credentials=True)
 
     config_name = app.config.get("ENV") or "default"
     app.config.from_object(config_object or CONFIG_BY_NAME.get(config_name, CONFIG_BY_NAME["default"]))

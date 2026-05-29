@@ -26,6 +26,11 @@ def resolve_runtime_path(value: str | None, default: Path) -> str:
 
 def resolve_database_uri(value: str | None) -> str:
     uri = value or f"sqlite:///{(BASE_DIR / 'database' / 'proctoring.db').as_posix()}"
+    
+    # Fix legacy/Heroku/Railway postgres:// dialect prefix for SQLAlchemy 1.4/2.0+
+    if uri.startswith("postgres://"):
+        uri = uri.replace("postgres://", "postgresql://", 1)
+        
     sqlite_prefix = "sqlite:///"
     if not uri.startswith(sqlite_prefix) or uri == "sqlite:///:memory:":
         return uri
