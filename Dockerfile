@@ -2,12 +2,9 @@ FROM python:3.11-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1
 ENV PYTHONUNBUFFERED=1
-ENV MAKEFLAGS="-j1"
 
-# Install system dependencies for dlib, face-recognition, and OpenCV
+# Install system dependencies for OpenCV
 RUN apt-get update && apt-get install -y \
-    build-essential \
-    cmake \
     libgl1 \
     libglib2.0-0 \
     && rm -rf /var/lib/apt/lists/*
@@ -16,6 +13,8 @@ WORKDIR /app
 
 COPY . .
 
+RUN pip install --no-cache-dir dlib-bin face-recognition-models click pillow numpy
+RUN pip install --no-cache-dir face-recognition --no-deps
 RUN pip install --no-cache-dir -r requirements.txt
 
 EXPOSE 5000
