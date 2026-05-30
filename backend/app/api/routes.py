@@ -30,6 +30,7 @@ from app.utils.security import request_ip
 
 
 api_bp = Blueprint("api", __name__)
+csrf.exempt(api_bp)
 
 
 @api_bp.route("/auth/token", methods=["POST"])
