@@ -33,6 +33,41 @@ dist/
 build/
 .eggs/
 
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual environments
+.venv/
+venv/
+ENV/
+env/
+
+# Editor directories and files
+.vscode/
+.idea/
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+
+# Logs and databases
+*.log
+logs/
+*.sqlite3
+*.db
+
+# Pytest
+.pytest_cache/
+
+# Package distributions
+*.egg
+*.egg-info/
+dist/
+build/
+.eggs/
+
 # Installers and archives
 *.zip
 *.tar.gz
@@ -41,6 +76,7 @@ build/
 
 # Model files and cache
 *.pt
+!backend/models/yolov8n.pt
 *.pth
 *.partial
 
