@@ -2,6 +2,7 @@ FROM python:3.11-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1
 ENV PYTHONUNBUFFERED=1
+ENV MAKEFLAGS="-j1"
 
 # Install system dependencies for dlib, face-recognition, and OpenCV
 RUN apt-get update && apt-get install -y \
