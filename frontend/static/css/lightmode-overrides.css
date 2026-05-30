@@ -7,7 +7,6 @@
     --text-muted: #64748b;
 }
 
-/* Bootstrap-like badges used in reports */
 [data-theme="light"] .badge {
     border-radius: 999px;
     font-weight: 800;
@@ -29,7 +28,6 @@
     border-color: rgba(255, 95, 126, 0.35) !important;
 }
 
-/* Report tables (answer review) */
 [data-theme="light"] .table.dashboard-table {
     --bs-table-bg: transparent;
     --bs-table-color: #0f172a;
@@ -48,7 +46,6 @@
     vertical-align: middle;
 }
 
-/* Log items / snapshot meta subtle text */
 [data-theme="light"] .log-item p,
 [data-theme="light"] .log-item small,
 [data-theme="light"] .report-row small,
@@ -58,17 +55,13 @@
     opacity: 1 !important;
 }
 
-/* Ensure list cards show hover contrast */
 [data-theme="light"] .log-item:hover,
 [data-theme="light"] .report-row:hover {
     background: #eef2ff !important;
     border-color: #bfdbfe !important;
 }
 
-/* Snapshot cards border clarity */
 [data-theme="light"] .snapshot-card {
     border-color: rgba(30, 55, 105, 0.18) !important;
     box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04) !important;
 }
-
-
