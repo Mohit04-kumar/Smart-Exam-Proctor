@@ -33,6 +33,8 @@ class ProctorClient {
         this.captureInterval = null;
         this.timerInterval = null;
         this.violationInterval = null;
+        this.healthInterval = null;
+        this.lastSuccessfulAnalysisTime = Date.now();
         this.audioLevel = 0;
         this.submitting = false;
         this.started = false;
@@ -100,20 +102,12 @@ class ProctorClient {
             if (!this.started || this.submitting) return;
             window.clearTimeout(this.fullscreenGraceTimer);
             if (!document.fullscreenElement) {
-                this.recordSoftBrowserEvent(
+                this.handleSecurityViolation(
                     "fullscreen_exit",
-                    "Fullscreen exited. Return to fullscreen to keep the exam active."
+                    "Fullscreen mode exited",
+                    "Return to fullscreen immediately to continue exam.",
+                    6
                 );
-                this.fullscreenGraceTimer = window.setTimeout(() => {
-                    if (!this.submitting && !document.fullscreenElement) {
-                        this.handleSecurityViolation(
-                            "fullscreen_exit",
-                            "Secure mode paused",
-                            "Return to fullscreen to continue the exam.",
-                            6
-                        );
-                    }
-                }, 4500);
             }
         });
 
@@ -122,8 +116,8 @@ class ProctorClient {
             if (!document.fullscreenElement) {
                 this.handleSecurityViolation(
                     "fullscreen_exit",
-                    "Secure mode paused",
-                    "Return to fullscreen to continue the exam.",
+                    "Fullscreen mode exited",
+                    "Return to fullscreen immediately to continue exam.",
                     6
                 );
             }
@@ -157,6 +151,11 @@ class ProctorClient {
             this.launchOverlay.hidden = true;
             this.detectorStatus.textContent = "Active";
             this.startTimer();
+            
+            this.lastSuccessfulAnalysisTime = Date.now();
+            window.clearInterval(this.healthInterval);
+            this.healthInterval = window.setInterval(() => this.runHealthCheck(), 4000);
+
             this.captureInterval = window.setInterval(
                 () => this.captureAndAnalyze(),
                 Number(this.config.frameIntervalMs || 1300)
@@ -170,6 +169,50 @@ class ProctorClient {
             this.launchButton.disabled = false;
             this.launchStatus.textContent = "Camera and microphone required";
             console.warn(error);
+        }
+    }
+
+    runHealthCheck() {
+        if (!this.started || this.paused || this.submitting) return;
+
+        // 1. Camera track validation & auto-recovery
+        const videoTrack = this.mediaStream?.getVideoTracks()[0];
+        const cameraActive = videoTrack && videoTrack.enabled && videoTrack.readyState === "live";
+
+        if (!cameraActive) {
+            console.warn("Proctor Health Check: Camera stream inactive. Recovering...");
+            window.postActivity?.("proctor_camera_health_failed", this.config.examId, {
+                track_state: videoTrack ? videoTrack.readyState : "missing"
+            });
+            this.recoverWebcamStream();
+            return;
+        }
+
+        // 2. Frame processing loop heartbeat check
+        const timeSinceLast = Date.now() - this.lastSuccessfulAnalysisTime;
+        const alertThreshold = Number(this.config.frameIntervalMs || 1300) * 3.5;
+
+        if (timeSinceLast > alertThreshold) {
+            console.warn(`Proctor Heartbeat Alert: Delay of ${timeSinceLast}ms. Re-capturing frame...`);
+            window.postActivity?.("proctor_analysis_heartbeat_failed", this.config.examId, {
+                delay_ms: timeSinceLast
+            });
+            this.captureAndAnalyze();
+        }
+    }
+
+    async recoverWebcamStream() {
+        try {
+            if (this.mediaStream) {
+                this.mediaStream.getTracks().forEach((track) => track.stop());
+                this.mediaStream = null;
+            }
+            await this.startMedia();
+            window.showToast?.("Webcam Active", "Camera connection recovered successfully.", "success");
+            window.postActivity?.("proctor_camera_health_recovered", this.config.examId);
+        } catch (error) {
+            console.error("Webcam stream recovery failed", error);
+            window.showToast?.("Camera Offline", "Camera signal lost. Check hardware connection.", "danger");
         }
     }
 
@@ -243,12 +286,12 @@ class ProctorClient {
 
     async captureAndAnalyze() {
         if (!this.started || !this.video.videoWidth || this.submitting) return;
-        const width = 640;
-        const height = Math.round((this.video.videoHeight / this.video.videoWidth) * width) || 480;
+        const width = 480;
+        const height = Math.round((this.video.videoHeight / this.video.videoWidth) * width) || 360;
         this.canvas.width = width;
         this.canvas.height = height;
         this.canvas.getContext("2d").drawImage(this.video, 0, 0, width, height);
-        const image = this.canvas.toDataURL("image/jpeg", 0.72);
+        const image = this.canvas.toDataURL("image/jpeg", 0.65);
 
         try {
             const response = await window.secureFetch(this.config.frameUrl, {
@@ -265,6 +308,7 @@ class ProctorClient {
             });
             const result = await response.json();
             if (!response.ok) throw new Error(result.error || "Frame analysis failed");
+            this.lastSuccessfulAnalysisTime = Date.now();
             this.renderAnalysis(result);
         } catch (error) {
             this.detectorStatus.textContent = "Connection issue";
@@ -492,6 +536,8 @@ class ProctorClient {
         window.clearInterval(this.captureInterval);
         window.clearInterval(this.timerInterval);
         window.clearInterval(this.violationInterval);
+        window.clearInterval(this.healthInterval);
+        localStorage.removeItem(`exam_answers_${this.config.examId}`);
         try {
             const response = await window.secureFetch(this.config.submitUrl, {
                 method: "POST",

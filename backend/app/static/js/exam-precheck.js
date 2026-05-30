@@ -27,7 +27,7 @@
         resetStatuses();
 
         try {
-            setCopy("Preparing secure exam environment", "Checking camera", "Please stay on this screen while setup completes.");
+            setCopy("Preparing secure exam environment", "Checking browser compatibility", "Please stay on this screen while setup completes.");
             const browserCompatible = Boolean(
                 navigator.mediaDevices?.getUserMedia &&
                 document.documentElement.requestFullscreen &&
@@ -53,6 +53,10 @@
             if (!cameraOk || !microphoneOk) throw new Error(blockedMessage);
             video.srcObject = stream;
             await waitForVideo();
+
+            // Explicit 1.2s camera warm-up and auto-exposure stabilization delay
+            setCopy("Preparing secure exam environment", "Stabilizing camera feed...", "Adjusting auto-exposure and lighting balance.");
+            await sleep(1200);
 
             setCopy("Preparing secure exam environment", "Verifying identity", "Keep your face visible and blink once naturally.");
             await verifyIdentityAndLiveness();
@@ -92,28 +96,41 @@
     async function verifyIdentityAndLiveness() {
         let identityMatched = false;
         let livenessConfirmed = false;
-        const deadline = Date.now() + 9000;
+        const deadline = Date.now() + 10000;
 
-        while (Date.now() < deadline && (!identityMatched || !livenessConfirmed)) {
-            const result = await postIdentityFrame({ challenge: "blink", finalize: false });
-            identityMatched = Boolean(result.comparison?.matched);
-            livenessConfirmed = Boolean(result.liveness_confirmed || result.quality?.challenge_passed);
-            setStatus("identity", identityMatched);
-            setStatus("liveness", livenessConfirmed);
+        // Stage 1: Active loop to verify identity match and liveness (blink)
+        while (Date.now() < deadline) {
+            try {
+                const result = await postIdentityFrame({ challenge: "blink", finalize: false });
+                if (result.comparison?.matched) {
+                    identityMatched = true;
+                    setStatus("identity", true);
+                }
+                if (result.liveness_confirmed || result.quality?.challenge_passed) {
+                    livenessConfirmed = true;
+                    setStatus("liveness", true);
+                }
+            } catch (err) {
+                console.warn("Frame verification request failed, retrying...", err);
+            }
             if (identityMatched && livenessConfirmed) break;
-            await sleep(650);
+            await sleep(750);
         }
 
         if (!identityMatched || !livenessConfirmed) {
             throw new Error(blockedMessage);
         }
 
+        // Stage 2: Wait 800ms for user to open eyes and look straight before finalizing on a stable, clear frame
+        setCopy("Preparing secure exam environment", "Finalizing verification...", "Please look directly at the camera with eyes open.");
+        await sleep(800);
+
         const finalResult = await postIdentityFrame({ finalize: true });
         if (!finalResult.verified) {
             throw new Error(blockedMessage);
         }
         setStatus("identity", true);
-        setStatus("liveness", Boolean(finalResult.liveness_confirmed));
+        setStatus("liveness", true);
     }
 
     async function postIdentityFrame(payload) {

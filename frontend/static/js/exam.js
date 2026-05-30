@@ -1,7 +1,8 @@
 class ExamController {
     constructor(config) {
+        this.examId = config.examId;
         this.questions = config.questions || [];
-        this.answers = {};
+        this.answers = JSON.parse(localStorage.getItem(`exam_answers_${this.examId}`) || "{}");
         this.index = 0;
         this.elements = {
             counter: document.getElementById("questionCounter"),
@@ -47,6 +48,7 @@ class ExamController {
         this.elements.options.querySelectorAll("input").forEach((input) => {
             input.addEventListener("change", (event) => {
                 this.answers[question.id] = event.target.value;
+                localStorage.setItem(`exam_answers_${this.examId}`, JSON.stringify(this.answers));
                 this.render();
             });
         });

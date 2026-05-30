@@ -1948,9 +1948,16 @@ textarea.mono-input { font-family: ui-monospace, SFMono-Regular, Consolas, monos
 
 .exam-body.secure-locked .exam-shell,
 .exam-body.security-paused .exam-shell {
-    filter: blur(8px) saturate(0.72);
-    pointer-events: none;
-    user-select: none;
+    filter: blur(16px) saturate(0.3);
+    pointer-events: none !important;
+    user-select: none !important;
+}
+
+.exam-body.secure-locked .question-surface,
+.exam-body.security-paused .question-surface {
+    opacity: 0 !important;
+    visibility: hidden !important;
+    transition: opacity 0.25s ease, visibility 0.25s ease;
 }
 
 .secure-launch-overlay,
