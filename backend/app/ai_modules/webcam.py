@@ -18,6 +18,14 @@ def decode_base64_image(image_data: str) -> np.ndarray:
     frame = cv2.imdecode(array, cv2.IMREAD_COLOR)
     if frame is None:
         raise ValueError("Unable to decode webcam frame")
+    
+    # Downscale high-resolution images to prevent Out-Of-Memory on 512MB RAM instances
+    max_dim = 800
+    h, w = frame.shape[:2]
+    if max(h, w) > max_dim:
+        scale = max_dim / max(h, w)
+        frame = cv2.resize(frame, (int(w * scale), int(h * scale)), interpolation=cv2.INTER_AREA)
+        
     return frame
 
 
