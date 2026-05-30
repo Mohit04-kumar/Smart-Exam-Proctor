@@ -6,7 +6,7 @@ services:
     region: oregon
     plan: free
     buildCommand: python -m pip install dlib-bin face-recognition-models click pillow numpy && python -m pip install face-recognition --no-deps && python -m pip install -r backend/requirements.txt
-    startCommand: gunicorn "app:create_app()" --bind 0.0.0.0:$PORT
+    startCommand: gunicorn "app:create_app()" --bind 0.0.0.0:$PORT --timeout 120
     envVars:
       - key: SECRET_KEY
       - key: JWT_SECRET_KEY
