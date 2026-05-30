@@ -17,6 +17,6 @@ RUN pip install --no-cache-dir dlib-bin face-recognition-models click pillow num
 RUN pip install --no-cache-dir face-recognition --no-deps
 RUN pip install --no-cache-dir -r requirements.txt
 
-EXPOSE 5000
+EXPOSE 10000
 
-CMD ["sh", "-c", "gunicorn \"app:create_app()\" --bind 0.0.0.0:${PORT:-5000}"]
+CMD ["sh", "-c", "gunicorn \"app:create_app()\" --bind 0.0.0.0:${PORT:-10000}"]
