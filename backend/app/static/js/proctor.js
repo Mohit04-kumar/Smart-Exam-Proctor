@@ -80,21 +80,24 @@ class ProctorClient {
             if (!this.started || this.submitting || this.paused) return;
             if (document.visibilityState !== "visible") {
                 this.tabSwitchCount += 1;
-                this.recordSoftBrowserEvent(
-                    "tab_switch",
-                    "Exam focus changed. Please return to the exam screen."
+                this.handleSecurityViolation(
+                    "page_hidden",
+                    "Exam Tab Switched / Hidden",
+                    "You switched tabs or minimized the exam. This violation has been recorded. Return focus immediately.",
+                    6
                 );
             }
         });
 
         window.addEventListener("blur", () => {
             if (!this.started || this.submitting || this.paused) return;
-            if (document.visibilityState !== "visible") return;
             if (!this.shouldProcessSecurityEvent("window_blur", 1500)) return;
             this.tabSwitchCount += 1;
-            this.recordSoftBrowserEvent(
-                "window_blur",
-                "Exam window focus changed. Please stay on the exam screen."
+            this.handleSecurityViolation(
+                "tab_switch",
+                "Window Focus Lost",
+                "You clicked away or left the active exam window. This violation has been recorded. Return focus immediately.",
+                6
             );
         });
 
