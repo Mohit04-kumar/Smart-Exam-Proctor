@@ -42,6 +42,9 @@ class YOLODetector:
         self.model = None
         self.available = YOLO is not None
         self.load_error: str | None = None
+        if self.available:
+            self._load_model()
+
 
     def analyze(self, frame: np.ndarray) -> dict[str, Any]:
         if not self.available:
