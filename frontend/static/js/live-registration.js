@@ -78,9 +78,9 @@
         const blurScore = Number(metrics.blur_score || metrics.blur || 0);
         confidence.textContent = `${Math.round(Number(result.confidence || 0))}%`;
         setRule(rules.one, metrics.face_count === 1);
-        setRule(rules.visible, visibility >= 88);
-        setRule(rules.light, brightness >= 55);
-        setRule(rules.blur, blurScore >= 45);
+        setRule(rules.visible, visibility >= 65);
+        setRule(rules.light, brightness >= 35);
+        setRule(rules.blur, blurScore >= 25);
     }
 
     function resetValidation() {

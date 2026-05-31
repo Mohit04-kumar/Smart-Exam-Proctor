@@ -45,6 +45,13 @@ class FaceTracker:
                 "message": "MediaPipe is not installed.",
             }
 
+        # Scale down for fast processing
+        h, w = frame.shape[:2]
+        max_dim = 480
+        if w > max_dim or h > max_dim:
+            scale = max_dim / max(h, w)
+            frame = cv2.resize(frame, (0, 0), fx=scale, fy=scale, interpolation=cv2.INTER_AREA)
+
         rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
         results = self.face_mesh.process(rgb)
         faces = results.multi_face_landmarks or []
@@ -135,6 +142,14 @@ class FaceTracker:
                 "confidence": 0.0,
                 "message": "No reference face encoding was provided.",
             }
+        
+        # Scale down for fast processing
+        h, w = frame.shape[:2]
+        max_dim = 480
+        if w > max_dim or h > max_dim:
+            scale = max_dim / max(h, w)
+            frame = cv2.resize(frame, (0, 0), fx=scale, fy=scale, interpolation=cv2.INTER_AREA)
+
         rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
         encodings = face_recognition.face_encodings(rgb)
         if not encodings:
@@ -157,6 +172,14 @@ class FaceTracker:
     def generate_face_encoding(self, frame: np.ndarray) -> list[float] | None:
         if face_recognition is None:
             return None
+
+        # Scale down for fast processing
+        h, w = frame.shape[:2]
+        max_dim = 480
+        if w > max_dim or h > max_dim:
+            scale = max_dim / max(h, w)
+            frame = cv2.resize(frame, (0, 0), fx=scale, fy=scale, interpolation=cv2.INTER_AREA)
+
         rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
         encodings = face_recognition.face_encodings(rgb)
         if not encodings:
