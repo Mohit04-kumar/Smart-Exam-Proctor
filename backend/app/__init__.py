@@ -77,7 +77,7 @@ def _init_extensions(app: Flask) -> None:
 
     login_manager.login_view = "auth.login"
     login_manager.login_message_category = "warning"
-    login_manager.session_protection = "strong"
+    login_manager.session_protection = "basic"
 
     @login_manager.user_loader
     def load_user(user_id: str) -> User | None:
