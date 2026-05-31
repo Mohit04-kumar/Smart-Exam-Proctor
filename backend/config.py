@@ -88,6 +88,14 @@ class Config:
     PROCTOR_FRAME_INTERVAL_MS = int(os.getenv("PROCTOR_FRAME_INTERVAL_MS", "1300"))
     PROCTOR_EVENT_COOLDOWN_SECONDS = int(os.getenv("PROCTOR_EVENT_COOLDOWN_SECONDS", "8"))
     FACE_MATCH_THRESHOLD_PERCENT = float(os.getenv("FACE_MATCH_THRESHOLD_PERCENT", "70"))
+    
+    # Render memory optimization - bypass loading PyTorch & YOLOv8
+    _is_render = "RENDER" in os.environ
+    if _is_render and os.getenv("ENABLE_YOLO", "false").lower() not in ("true", "1", "yes"):
+        DISABLE_YOLO = True
+    else:
+        DISABLE_YOLO = os.getenv("DISABLE_YOLO", "false").lower() in ("true", "1", "yes")
+
 
 
 class DevelopmentConfig(Config):

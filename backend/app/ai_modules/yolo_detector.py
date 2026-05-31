@@ -1,15 +1,23 @@
 from __future__ import annotations
 
+import os
 from pathlib import Path
 from typing import Any
 
 import numpy as np
 from flask import current_app, has_app_context
 
-try:
-    from ultralytics import YOLO
-except ImportError:  # pragma: no cover
-    YOLO = None
+# Detect if we should disable YOLO to prevent PyTorch loading in memory-constrained environments
+_disable_yolo = os.getenv("DISABLE_YOLO", "false").lower() in ("true", "1", "yes")
+if "RENDER" in os.environ and os.getenv("ENABLE_YOLO", "false").lower() not in ("true", "1", "yes"):
+    _disable_yolo = True
+
+YOLO = None
+if not _disable_yolo:
+    try:
+        from ultralytics import YOLO
+    except ImportError:  # pragma: no cover
+        YOLO = None
 
 
 class YOLODetector:
@@ -37,7 +45,8 @@ class YOLODetector:
 
     def analyze(self, frame: np.ndarray) -> dict[str, Any]:
         if not self.available:
-            return {"available": False, "objects": [], "events": [], "message": "ultralytics is not installed."}
+            msg = "YOLOv8 disabled in memory-constrained environment." if _disable_yolo else "ultralytics is not installed."
+            return {"available": False, "objects": [], "events": [], "message": msg}
         if self.model is None and not self._load_model():
             return {
                 "available": False,
