@@ -90,6 +90,10 @@
             window.showToast?.("Unable to start exam", blockedMessage, "warning");
             button.disabled = false;
             stopStream();
+            
+            // Wait 4 seconds to let the student see which check failed, then return to the dashboard
+            await sleep(4000);
+            overlay.hidden = true;
         }
     }
 
@@ -118,6 +122,8 @@
         }
 
         if (!identityMatched || !livenessConfirmed) {
+            setStatus("identity", false);
+            setStatus("liveness", false);
             throw new Error(blockedMessage);
         }
 
@@ -125,10 +131,27 @@
         setCopy("Preparing secure exam environment", "Finalizing verification...", "Please look directly at the camera with eyes open.");
         await sleep(800);
 
-        const finalResult = await postIdentityFrame({ finalize: true });
-        if (!finalResult.verified) {
+        let verified = false;
+        const finalizeDeadline = Date.now() + 5000; // Retry up to 5 seconds if final frame quality check fails
+        while (Date.now() < finalizeDeadline) {
+            try {
+                const finalResult = await postIdentityFrame({ finalize: true });
+                if (finalResult.verified) {
+                    verified = true;
+                    break;
+                }
+            } catch (err) {
+                console.warn("Finalization frame failed, retrying...", err);
+            }
+            await sleep(800);
+        }
+
+        if (!verified) {
+            setStatus("identity", false);
+            setStatus("liveness", false);
             throw new Error(blockedMessage);
         }
+
         setStatus("identity", true);
         setStatus("liveness", true);
     }
