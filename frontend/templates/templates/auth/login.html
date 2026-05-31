@@ -24,7 +24,12 @@
             </label>
             <label>
                 <span>Password</span>
-                <input class="form-control form-control-lg" name="password" type="password" autocomplete="current-password" required>
+                <div class="password-toggle-container">
+                    <input class="form-control form-control-lg" name="password" id="loginPasswordInput" type="password" autocomplete="current-password" required>
+                    <button type="button" class="password-toggle-btn" onclick="togglePasswordVisibility('loginPasswordInput', 'loginPasswordEyeIcon')">
+                        <i class="bi bi-eye" id="loginPasswordEyeIcon"></i>
+                    </button>
+                </div>
             </label>
             <div class="form-row">
                 <label class="check-row"><input type="checkbox" name="remember"> Remember me</label>

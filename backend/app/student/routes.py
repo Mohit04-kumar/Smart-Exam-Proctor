@@ -277,11 +277,12 @@ def download_report(exam_id: int):
     if current_user.role == "student" and exam.user_id != current_user.id:
         return Response("Forbidden", status=403)
     logs = get_exam_logs(exam.id, limit=500)
-    dataframe = report_dataframe(exam, logs)
-    buffer = io.StringIO()
-    dataframe.to_csv(buffer, index=False)
+    
+    from app.services.exam_service import generate_report_docx
+    buffer = generate_report_docx(exam, logs)
+    
     return Response(
         buffer.getvalue(),
-        mimetype="text/csv",
-        headers={"Content-Disposition": f"attachment; filename=exam_report_{exam.id}.csv"},
+        mimetype="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        headers={"Content-Disposition": f"attachment; filename=exam_report_{exam.id}.docx"},
     )

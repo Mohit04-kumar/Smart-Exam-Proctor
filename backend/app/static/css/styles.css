@@ -2585,3 +2585,33 @@ textarea.mono-input { font-family: ui-monospace, SFMono-Regular, Consolas, monos
         display: none;
     }
 }
+
+/* Custom Password Input Visibility Toggle CSS styling */
+.password-toggle-container {
+    position: relative;
+    display: flex;
+    align-items: center;
+    width: 100%;
+}
+.password-toggle-container .form-control {
+    padding-right: 2.75rem;
+    width: 100%;
+}
+.password-toggle-btn {
+    position: absolute;
+    right: 0.75rem;
+    background: none;
+    border: none;
+    padding: 0;
+    color: var(--text-muted, #8a8a93);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.15rem;
+    z-index: 5;
+    transition: color 0.15s ease;
+}
+.password-toggle-btn:hover {
+    color: var(--text-primary, #ffffff);
+}

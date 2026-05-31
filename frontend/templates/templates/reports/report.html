@@ -16,7 +16,7 @@
         <header class="dashboard-header">
             <div><p class="eyebrow">Exam Report</p><h1>{{ exam.student.full_name }}</h1></div>
             <div class="d-flex gap-2 flex-wrap">
-                <a class="btn btn-ghost" href="{{ url_for('student.download_report', exam_id=exam.id) }}"><i class="bi bi-download"></i> CSV</a>
+                <a class="btn btn-ghost" href="{{ url_for('student.download_report', exam_id=exam.id) }}"><i class="bi bi-file-earmark-word"></i> Word Report</a>
                 <a class="btn btn-primary" href="{{ url_for('index') }}"><i class="bi bi-house"></i> Dashboard</a>
             </div>
         </header>
@@ -31,6 +31,21 @@
             <article class="metric-card"><span>Liveness</span><strong>{{ integrity.liveness_verification.title() }}</strong><i class="bi bi-lightning-charge"></i></article>
             <article class="metric-card"><span>Spoof Check</span><strong>{{ integrity.spoof_detection.title() }}</strong><i class="bi bi-shield-check"></i></article>
             <article class="metric-card"><span>Integrity</span><strong>{{ integrity.final_integrity_result }}</strong><i class="bi bi-clipboard2-check"></i></article>
+        </section>
+
+        <section class="panel-grid mb-4" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1rem;">
+            <div class="panel-block card-chart p-3">
+                <div class="section-title"><h2>Answer Performance</h2></div>
+                <div class="chart-container" style="position: relative; height: 260px; width: 100%; display: flex; justify-content: center;">
+                    <canvas id="answersChart" style="max-height: 240px; max-width: 240px;"></canvas>
+                </div>
+            </div>
+            <div class="panel-block card-chart p-3">
+                <div class="section-title"><h2>Integrity Incidents by Category</h2></div>
+                <div class="chart-container" style="position: relative; height: 260px; width: 100%;">
+                    <canvas id="violationsChart" style="max-height: 240px;"></canvas>
+                </div>
+            </div>
         </section>
         <section class="panel-block" id="answers">
             <div class="section-title"><h2>Answer Review</h2><span>{{ exam.title }}</span></div>
@@ -72,4 +87,105 @@
         </section>
     </main>
 </div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.addEventListener("DOMContentLoaded", () => {
+        // Chart 1: Answer Performance (Pie Chart)
+        const ctxAnswers = document.getElementById("answersChart").getContext("2d");
+        const correctAnswers = {{ grade.correct_answers }};
+        const totalQuestions = {{ grade.total_questions }};
+        const incorrectAnswers = Math.max(0, totalQuestions - correctAnswers);
+
+        // Theme-aware color configuration
+        const isDark = document.documentElement.dataset.theme === "dark";
+        const textPrimary = isDark ? "#f8fafc" : "#0f172a";
+        const textMuted = isDark ? "#94a3b8" : "#64748b";
+        const gridBorder = isDark ? "rgba(148, 163, 184, 0.12)" : "rgba(15, 23, 42, 0.06)";
+
+        new Chart(ctxAnswers, {
+            type: "pie",
+            data: {
+                labels: ["Correct", "Incorrect"],
+                datasets: [{
+                    data: [correctAnswers, incorrectAnswers],
+                    backgroundColor: ["#10b981", "#ef4444"],
+                    borderColor: isDark ? "#07111f" : "#ffffff",
+                    borderWidth: 2
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: "bottom",
+                        labels: {
+                            color: textPrimary,
+                            font: { family: "Inter, system-ui, sans-serif", weight: "500" }
+                        }
+                    }
+                }
+            }
+        });
+
+        // Chart 2: Integrity Violations (Bar Chart)
+        const ctxViolations = document.getElementById("violationsChart").getContext("2d");
+        const logEventTypes = [
+            {% for log in logs %}
+                "{{ log.event_type.replace('_', ' ').title() }}",
+            {% endfor %}
+        ];
+        const counts = {};
+        logEventTypes.forEach(type => {
+            counts[type] = (counts[type] || 0) + 1;
+        });
+        const labels = Object.keys(counts);
+        const values = Object.values(counts);
+
+        if (labels.length === 0) {
+            labels.push("No Incidents");
+            values.push(0);
+        }
+
+        new Chart(ctxViolations, {
+            type: "bar",
+            data: {
+                labels: labels,
+                datasets: [{
+                    label: "Occurrences",
+                    data: values,
+                    backgroundColor: "#3b82f6",
+                    borderRadius: 6,
+                    borderWidth: 0
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false }
+                },
+                scales: {
+                    x: {
+                        grid: { display: false },
+                        ticks: {
+                            color: textMuted,
+                            font: { family: "Inter, system-ui, sans-serif" }
+                        }
+                    },
+                    y: {
+                        grid: { color: gridBorder },
+                        ticks: {
+                            stepSize: 1,
+                            color: textMuted,
+                            font: { family: "Inter, system-ui, sans-serif" }
+                        }
+                    }
+                }
+            }
+        });
+    });
+</script>
 {% endblock %}

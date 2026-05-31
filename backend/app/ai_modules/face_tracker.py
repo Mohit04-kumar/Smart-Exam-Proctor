@@ -229,13 +229,13 @@ class FaceTracker:
     def _classify_head_direction(self, head_pose: dict[str, float]) -> str:
         pitch = head_pose["pitch"]
         yaw = head_pose["yaw"]
-        if yaw > 22:
+        if yaw > 32:
             return "looking_right"
-        if yaw < -22:
+        if yaw < -32:
             return "looking_left"
-        if pitch > 18:
+        if pitch > 26:
             return "looking_down"
-        if pitch < -16:
+        if pitch < -24:
             return "looking_up"
         return "center"
 

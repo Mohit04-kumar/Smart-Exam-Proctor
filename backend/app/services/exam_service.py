@@ -399,3 +399,226 @@ def report_dataframe(exam: Exam, logs: list[CheatingLog]) -> pd.DataFrame:
             }
         )
     return pd.DataFrame(rows)
+
+
+def generate_report_docx(exam: Exam, logs: list[CheatingLog]) -> io.BytesIO:
+    import io
+    from docx import Document
+    from docx.shared import Inches, Pt, RGBColor
+    from docx.enum.text import WD_ALIGN_PARAGRAPH
+    from docx.oxml import parse_xml
+    from docx.oxml.ns import nsdecls
+
+    if Document is None:
+        raise RuntimeError("Word report generation is unavailable (missing python-docx).")
+
+    doc = Document()
+
+    # Set up professional page margins (1 inch on all sides)
+    for section in doc.sections:
+        section.top_margin = Inches(1)
+        section.bottom_margin = Inches(1)
+        section.left_margin = Inches(1)
+        section.right_margin = Inches(1)
+
+    # Style definitions
+    style_normal = doc.styles['Normal']
+    font = style_normal.font
+    font.name = 'Arial'
+    font.size = Pt(10.5)
+    font.color.rgb = RGBColor(15, 23, 42) # Charcoal
+
+    # Document Header Title
+    title_p = doc.add_paragraph()
+    title_p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    title_p.paragraph_format.space_before = Pt(12)
+    title_p.paragraph_format.space_after = Pt(4)
+    title_run = title_p.add_run("SMART EXAM PROCTOR")
+    title_run.bold = True
+    title_run.font.size = Pt(22)
+    title_run.font.color.rgb = RGBColor(37, 99, 235) # Elegant Corporate Blue
+
+    subtitle_p = doc.add_paragraph()
+    subtitle_p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    subtitle_p.paragraph_format.space_after = Pt(24)
+    subtitle_run = subtitle_p.add_run("Official Candidate Assessment & Integrity Verification Report")
+    subtitle_run.italic = True
+    subtitle_run.font.size = Pt(12)
+    subtitle_run.font.color.rgb = RGBColor(100, 116, 139) # Cool Slate Gray
+
+    # Section 1: Candidate & Assessment Details
+    h1 = doc.add_paragraph()
+    h1.paragraph_format.space_before = Pt(14)
+    h1.paragraph_format.space_after = Pt(8)
+    h1_run = h1.add_run("1. Candidate & Assessment Information")
+    h1_run.bold = True
+    h1_run.font.size = Pt(13)
+    h1_run.font.color.rgb = RGBColor(30, 41, 59)
+
+    table_info = doc.add_table(rows=6, cols=2)
+    table_info.autofit = False
+    
+    info_data = [
+        ("Candidate Name", exam.student.full_name),
+        ("Enrollment Number", exam.student.roll_number or exam.student.username),
+        ("Email Address", exam.student.email or "N/A"),
+        ("Phone Number", exam.student.phone_number or "N/A"),
+        ("Assessment Title", exam.title),
+        ("Date & Time (UTC)", exam.started_at.strftime("%Y-%m-%d %H:%M:%S") if exam.started_at else "N/A"),
+    ]
+    
+    for idx, (label, val) in enumerate(info_data):
+        row = table_info.rows[idx]
+        cell_lbl = row.cells[0]
+        cell_lbl.text = label
+        cell_lbl.paragraphs[0].runs[0].bold = True
+        cell_val = row.cells[1]
+        cell_val.text = str(val)
+        
+    doc.add_paragraph().paragraph_format.space_after = Pt(16)
+
+    # Section 2: Performance & Integrity Summary
+    h2 = doc.add_paragraph()
+    h2.paragraph_format.space_before = Pt(14)
+    h2.paragraph_format.space_after = Pt(8)
+    h2_run = h2.add_run("2. Performance & Integrity Summary")
+    h2_run.bold = True
+    h2_run.font.size = Pt(13)
+    h2_run.font.color.rgb = RGBColor(30, 41, 59)
+
+    summary = report_summary(exam, logs)
+    
+    table_summary = doc.add_table(rows=8, cols=2)
+    table_summary.autofit = False
+    
+    summary_data = [
+        ("Academic Score", f"{exam.score_percent:.1f}%"),
+        ("Correct Answers", f"{exam.correct_answers} / {exam.total_questions}"),
+        ("AI Proctoring Risk Index", f"{summary['suspicion_score']:.1f}%"),
+        ("Total Recorded Violations", str(summary['total_violations'])),
+        ("Face Verification Status", str(summary['identity_verification']).title()),
+        ("Liveness Check Status", str(summary['liveness_verification']).title()),
+        ("Anti-Spoof Check", str(summary['spoof_detection']).title()),
+        ("Overall Integrity Verdict", str(summary['final_integrity_result']).upper()),
+    ]
+    
+    for idx, (label, val) in enumerate(summary_data):
+        row = table_summary.rows[idx]
+        cell_lbl = row.cells[0]
+        cell_lbl.text = label
+        cell_lbl.paragraphs[0].runs[0].bold = True
+        
+        cell_val = row.cells[1]
+        cell_val.text = str(val)
+        if label == "Overall Integrity Verdict":
+            verdict_run = cell_val.paragraphs[0].runs[0]
+            verdict_run.bold = True
+            if val == "CLEAN":
+                verdict_run.font.color.rgb = RGBColor(16, 185, 129) # Emerald Green
+            elif val == "WARNING":
+                verdict_run.font.color.rgb = RGBColor(245, 158, 11) # Amber
+            else:
+                verdict_run.font.color.rgb = RGBColor(239, 68, 68) # Red
+
+    doc.add_paragraph().paragraph_format.space_after = Pt(16)
+
+    # Section 3: Answer Breakdown
+    h3 = doc.add_paragraph()
+    h3.paragraph_format.space_before = Pt(14)
+    h3.paragraph_format.space_after = Pt(8)
+    h3_run = h3.add_run("3. Detailed Answer Breakdown")
+    h3_run.bold = True
+    h3_run.font.size = Pt(13)
+    h3_run.font.color.rgb = RGBColor(30, 41, 59)
+
+    grade = grade_answers(exam, exam.answers())
+    
+    table_answers = doc.add_table(rows=1, cols=4)
+    table_answers.autofit = False
+    
+    hdr_cells = table_answers.rows[0].cells
+    hdr_cells[0].text = 'Question'
+    hdr_cells[1].text = 'Selected Answer'
+    hdr_cells[2].text = 'Correct Answer'
+    hdr_cells[3].text = 'Result'
+    
+    for cell in hdr_cells:
+        cell.paragraphs[0].runs[0].bold = True
+        shading_elm = parse_xml(r'<w:shd {} w:fill="F1F5F9"/>'.format(nsdecls('w')))
+        cell._tc.get_or_add_tcPr().append(shading_elm)
+        
+    for item in grade["detail"]:
+        row_cells = table_answers.add_row().cells
+        row_cells[0].text = str(item["question"])
+        row_cells[1].text = str(item["selected"])
+        row_cells[2].text = str(item["correct_answer"])
+        row_cells[3].text = "Correct" if item["is_correct"] else "Incorrect"
+        
+        res_run = row_cells[3].paragraphs[0].runs[0]
+        res_run.bold = True
+        if item["is_correct"]:
+            res_run.font.color.rgb = RGBColor(16, 185, 129)
+        else:
+            res_run.font.color.rgb = RGBColor(239, 68, 68)
+
+    doc.add_paragraph().paragraph_format.space_after = Pt(16)
+
+    # Section 4: Proctoring Logs
+    h4 = doc.add_paragraph()
+    h4.paragraph_format.space_before = Pt(14)
+    h4.paragraph_format.space_after = Pt(8)
+    h4_run = h4.add_run("4. Integrity & Proctoring Incident Log")
+    h4_run.bold = True
+    h4_run.font.size = Pt(13)
+    h4_run.font.color.rgb = RGBColor(30, 41, 59)
+
+    if logs:
+        table_logs = doc.add_table(rows=1, cols=4)
+        table_logs.autofit = False
+        
+        hdr_log_cells = table_logs.rows[0].cells
+        hdr_log_cells[0].text = 'Timestamp'
+        hdr_log_cells[1].text = 'Incident Category'
+        hdr_log_cells[2].text = 'Severity'
+        hdr_log_cells[3].text = 'Description / Details'
+        
+        for cell in hdr_log_cells:
+            cell.paragraphs[0].runs[0].bold = True
+            shading_elm = parse_xml(r'<w:shd {} w:fill="F1F5F9"/>'.format(nsdecls('w')))
+            cell._tc.get_or_add_tcPr().append(shading_elm)
+            
+        for log in logs:
+            row_cells = table_logs.add_row().cells
+            row_cells[0].text = log.timestamp.strftime("%H:%M:%S") if log.timestamp else "N/A"
+            row_cells[1].text = log.event_type.replace("_", " ").title()
+            row_cells[2].text = log.severity.upper()
+            row_cells[3].text = log.message
+            
+            sev_run = row_cells[2].paragraphs[0].runs[0]
+            sev_run.bold = True
+            if log.severity == "critical":
+                sev_run.font.color.rgb = RGBColor(239, 68, 68)
+            elif log.severity == "high":
+                sev_run.font.color.rgb = RGBColor(245, 158, 11)
+            elif log.severity == "medium":
+                sev_run.font.color.rgb = RGBColor(59, 130, 246)
+            else:
+                sev_run.font.color.rgb = RGBColor(100, 116, 139)
+    else:
+        p_empty = doc.add_paragraph()
+        p_empty.add_run("No suspicious incidents or proctoring warnings were recorded during this assessment. Integrity index is 100% clean.")
+        p_empty.paragraph_format.space_before = Pt(4)
+
+    doc.add_paragraph().paragraph_format.space_after = Pt(28)
+
+    # Footer confidential note
+    footer_p = doc.add_paragraph()
+    footer_p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    footer_run = footer_p.add_run("CONFIDENTIAL - AUTOMATICALLY COMPILED BY SMART EXAM PROCTOR INTEGRITY SERVICE")
+    footer_run.font.size = Pt(8.5)
+    footer_run.font.color.rgb = RGBColor(148, 163, 184)
+
+    buffer = io.BytesIO()
+    doc.save(buffer)
+    buffer.seek(0)
+    return buffer

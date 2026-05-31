@@ -128,7 +128,7 @@ class FaceValidationService:
         # Use dlib matching formula where a distance of 0.6 maps directly to the default 70% threshold
         similarity_percent = round(max(0.0, 100.0 - (distance * 50.0)), 2)
         threshold = float(current_app.config.get("FACE_MATCH_THRESHOLD_PERCENT", 70))
-        exam_threshold = max(60.0, threshold - 10)
+        exam_threshold = threshold
         matched = similarity_percent >= exam_threshold
         return {
             "available": True,

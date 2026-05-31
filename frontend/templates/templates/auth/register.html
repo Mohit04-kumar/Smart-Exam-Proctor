@@ -31,7 +31,24 @@
                     <span id="profilePhotoState">Validating photo</span>
                 </div>
             </div>
-            <label><span>Password</span><input class="form-control form-control-lg" name="password" type="password" minlength="8" required></label>
+            <label>
+                <span>Password</span>
+                <div class="password-toggle-container">
+                    <input class="form-control form-control-lg" name="password" id="passwordInput" type="password" minlength="8" autocomplete="new-password" required>
+                    <button type="button" class="password-toggle-btn" onclick="togglePasswordVisibility('passwordInput', 'passwordEyeIcon')">
+                        <i class="bi bi-eye" id="passwordEyeIcon"></i>
+                    </button>
+                </div>
+            </label>
+            <label>
+                <span>Confirm Password</span>
+                <div class="password-toggle-container">
+                    <input class="form-control form-control-lg" name="confirm_password" id="confirmPasswordInput" type="password" minlength="8" autocomplete="new-password" required>
+                    <button type="button" class="password-toggle-btn" onclick="togglePasswordVisibility('confirmPasswordInput', 'confirmPasswordEyeIcon')">
+                        <i class="bi bi-eye" id="confirmPasswordEyeIcon"></i>
+                    </button>
+                </div>
+            </label>
             <button class="btn btn-primary btn-lg w-100" id="createAccountBtn" type="submit" disabled><i class="bi bi-check2-circle"></i> Create account</button>
         </form>
         <div class="auth-foot"><span>Already registered?</span><a href="{{ url_for('auth.login') }}">Sign in</a></div>

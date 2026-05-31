@@ -382,6 +382,7 @@ class ProctorClient {
             if (this.violationSeconds <= 0) {
                 window.clearInterval(this.violationInterval);
                 this.resumeButton.disabled = false;
+                this.resumeAfterViolation();
             }
         }, 1000);
     }

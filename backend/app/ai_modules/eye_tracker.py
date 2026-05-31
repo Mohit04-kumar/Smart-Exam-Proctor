@@ -49,10 +49,10 @@ class EyeTracker:
         horizontal = float(np.mean([left_ratio, right_ratio]))
         blink = self._eye_aspect_ratio(landmarks) < 0.18
 
-        left_thresh = 0.30
-        right_thresh = 0.70
-        up_thresh = 0.26
-        down_thresh = 0.76
+        left_thresh = 0.20
+        right_thresh = 0.80
+        up_thresh = 0.16
+        down_thresh = 0.84
 
         if calibration:
             left_thresh = calibration.get("left_limit", left_thresh)

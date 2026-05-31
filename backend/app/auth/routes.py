@@ -67,9 +67,13 @@ def register():
         phone_number = request.form.get("phone_number", "").strip()
         email = request.form.get("email", "").strip().lower()
         password = request.form.get("password", "")
+        confirm_password = request.form.get("confirm_password", "")
         face_image = request.form.get("face_image", "")
-        if not all([full_name, roll_number, phone_number, email, password, face_image]):
+        if not all([full_name, roll_number, phone_number, email, password, confirm_password, face_image]):
             flash("All fields are required.", "danger")
+            return render_template("auth/register.html")
+        if password != confirm_password:
+            flash("Passwords do not match.", "danger")
             return render_template("auth/register.html")
         if len(password) < 8:
             flash("Password must be at least 8 characters.", "danger")
