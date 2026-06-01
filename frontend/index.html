@@ -194,6 +194,9 @@
             </div>
           </div>
           <div class="modal-footer" style="border-top: 1px solid rgba(255,255,255,0.08);">
+            <button type="button" class="btn btn-outline-info me-auto" id="btnShareLink" style="border-radius: 8px; border-color: rgba(13, 202, 240, 0.4); color: #0dcaf0; display: none;">
+              <i class="bi bi-share me-1"></i> Share Link
+            </button>
             <button type="button" class="btn btn-ghost" data-bs-dismiss="modal" style="border-radius: 8px;">Cancel</button>
             <button type="button" class="btn btn-primary" id="btnSaveBackend" style="border-radius: 8px;">Save Connection</button>
           </div>
@@ -215,10 +218,28 @@
             const feedback = document.getElementById('connectionFeedback');
             const banner = document.getElementById('backendConfigBanner');
             const btnConfig = document.getElementById('btnConfigBackend');
+            const btnShare = document.getElementById('btnShareLink');
             
             const defaultBackendUrl = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1' 
                 ? 'http://127.0.0.1:5000' 
                 : '';
+
+            // Check for backend URL in query parameter (e.g. ?backend=https://...)
+            const urlParams = new URLSearchParams(window.location.search);
+            const queryBackend = urlParams.get('backend');
+            if (queryBackend) {
+                let formattedQuery = queryBackend.trim();
+                if (formattedQuery) {
+                    if (!/^https?:\/\//i.test(formattedQuery)) {
+                        formattedQuery = 'http://' + formattedQuery;
+                    }
+                    localStorage.setItem('backend_url', formattedQuery);
+                    
+                    // Clean up URL query parameters from address bar
+                    const newUrl = window.location.origin + window.location.pathname;
+                    window.history.replaceState({}, document.title, newUrl);
+                }
+            }
 
             function getBackendUrl() {
                 return localStorage.getItem('backend_url') || defaultBackendUrl;
@@ -247,13 +268,44 @@
                 }
             }
 
+            function updateShareButton() {
+                const val = inputUrl.value.trim();
+                if (val) {
+                    btnShare.style.display = 'inline-block';
+                } else {
+                    btnShare.style.display = 'none';
+                }
+            }
+
+            inputUrl.addEventListener('input', updateShareButton);
+
             window.openBackendConfig = () => {
                 inputUrl.value = getBackendUrl();
                 feedback.classList.add('d-none');
+                updateShareButton();
                 modal.show();
             };
 
             btnConfig.addEventListener('click', openBackendConfig);
+
+            btnShare.addEventListener('click', () => {
+                let val = inputUrl.value.trim();
+                if (!val) return;
+                if (!/^https?:\/\//i.test(val)) {
+                    val = 'http://' + val;
+                }
+                const shareUrl = `${window.location.origin}${window.location.pathname}?backend=${encodeURIComponent(val)}`;
+                
+                navigator.clipboard.writeText(shareUrl).then(() => {
+                    if (window.showToast) {
+                        window.showToast('Link Copied', 'Shareable link copied to clipboard!', 'success');
+                    } else {
+                        alert('Shareable link copied to clipboard: ' + shareUrl);
+                    }
+                }).catch(() => {
+                    alert('Could not copy link automatically. Here is your shareable link:\n' + shareUrl);
+                });
+            });
 
             btnSave.addEventListener('click', () => {
                 let val = inputUrl.value.trim();
