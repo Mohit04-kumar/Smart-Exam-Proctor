@@ -201,6 +201,8 @@ def proctor_calibrate_save():
         return jsonify({"error": "calibration data is required"}), 400
 
     try:
+        # Capture the current browser User-Agent to detect device switching later
+        calibration["user_agent"] = request.headers.get("User-Agent", "")
         save_gaze_calibration(user, calibration)
         return jsonify({"success": True})
     except Exception as exc:

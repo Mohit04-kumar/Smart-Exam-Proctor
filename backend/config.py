@@ -47,6 +47,7 @@ class Config:
     SECRET_KEY = os.getenv("SECRET_KEY", "dev-change-this-secret-key")
     JWT_SECRET_KEY = os.getenv("JWT_SECRET_KEY", os.getenv("JWT_SECRET", SECRET_KEY))
     FACE_ENCODING_SECRET = os.getenv("FACE_ENCODING_SECRET", SECRET_KEY)
+    CLOUDINARY_CLOUD_NAME = os.getenv("CLOUDINARY_CLOUD_NAME")
     CLOUDINARY_API_KEY = os.getenv("CLOUDINARY_API_KEY")
     CLOUDINARY_SECRET = os.getenv("CLOUDINARY_SECRET")
 
@@ -81,7 +82,7 @@ class Config:
     MAIL_DEFAULT_SENDER = os.getenv("MAIL_DEFAULT_SENDER", "no-reply@smartproctor.local")
 
     DEFAULT_ADMIN_USERNAME = os.getenv("DEFAULT_ADMIN_USERNAME", "admin")
-    DEFAULT_ADMIN_PASSWORD = os.getenv("DEFAULT_ADMIN_PASSWORD", "admin123")
+    DEFAULT_ADMIN_PASSWORD = os.getenv("DEFAULT_ADMIN_PASSWORD", "admin-secure-proctor-fallback-2026")
     DEFAULT_STUDENT_USERNAME = os.getenv("DEFAULT_STUDENT_USERNAME", "student")
     DEFAULT_STUDENT_PASSWORD = os.getenv("DEFAULT_STUDENT_PASSWORD", "student123")
 

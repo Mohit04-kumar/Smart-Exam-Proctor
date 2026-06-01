@@ -1,5 +1,7 @@
 # Root requirements file for repository convenience.
 Flask-Cors==4.0.1
 reportlab==4.5.1
+cloudinary==1.44.2
+
 # Install backend dependencies from backend/requirements.txt.
 -r backend/requirements.txt

@@ -75,7 +75,11 @@
                         <p>{{ log.message }}</p>
                         <small>{{ log.timestamp }} - Confidence {{ "%.0f"|format(log.confidence * 100) }}% - Level {{ log.warning_level }} - +{{ "%.0f"|format(log.score_delta) }}</small>
                         {% if log.screenshot_path %}
-                        <a class="screenshot-link" href="{{ url_for('static', filename=log.screenshot_path|static_path) }}" target="_blank"><i class="bi bi-image"></i> View screenshot</a>
+                          {% if log.screenshot_path.startswith('http') %}
+                          <a class="screenshot-link" href="{{ log.screenshot_path }}" target="_blank"><i class="bi bi-image"></i> View screenshot</a>
+                          {% else %}
+                          <a class="screenshot-link" href="{{ url_for('static', filename=log.screenshot_path|static_path) }}" target="_blank"><i class="bi bi-image"></i> View screenshot</a>
+                          {% endif %}
                         {% endif %}
                     </div>
                     <span>{{ log.severity.title() }}</span>

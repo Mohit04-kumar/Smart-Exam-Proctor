@@ -16,7 +16,11 @@
         <section class="panel-block profile-grid">
             <div class="profile-preview">
                 {% if current_user.profile_image %}
-                <img id="profilePreview" src="{{ url_for('static', filename=current_user.profile_image|static_path) }}" alt="">
+                  {% if current_user.profile_image.startswith('http') %}
+                  <img id="profilePreview" src="{{ current_user.profile_image }}" alt="">
+                  {% else %}
+                  <img id="profilePreview" src="{{ url_for('static', filename=current_user.profile_image|static_path) }}" alt="">
+                  {% endif %}
                 {% else %}
                 <div id="profilePreview" class="avatar-placeholder"><i class="bi bi-person"></i></div>
                 {% endif %}

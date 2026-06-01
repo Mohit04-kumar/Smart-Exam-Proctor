@@ -37,11 +37,24 @@ def encode_jpeg(frame: np.ndarray) -> bytes:
 
 
 def save_frame_screenshot(frame: np.ndarray, user_id: int, exam_id: int | None, reason: str) -> str:
-    directory = Path(current_app.config["SCREENSHOT_FOLDER"])
-    directory.mkdir(parents=True, exist_ok=True)
     safe_reason = "".join(ch if ch.isalnum() or ch in ("-", "_") else "_" for ch in reason)
     timestamp = datetime.utcnow().strftime("%Y%m%d_%H%M%S_%f")
     file_name = f"user{user_id}_exam{exam_id or 'none'}_{safe_reason}_{timestamp}.jpg"
+    
+    # Try Cloudinary upload if configured
+    try:
+        from app.utils.security import upload_to_cloudinary_if_active
+        ok, jpeg_buf = cv2.imencode(".jpg", frame)
+        if ok:
+            cloud_url = upload_to_cloudinary_if_active(jpeg_buf.tobytes(), "screenshots", file_name)
+            if cloud_url:
+                return cloud_url
+    except Exception:
+        pass
+        
+    # Local fallback
+    directory = Path(current_app.config["SCREENSHOT_FOLDER"])
+    directory.mkdir(parents=True, exist_ok=True)
     output_path = directory / file_name
     cv2.imwrite(str(output_path), frame)
     return f"screenshots/{file_name}"

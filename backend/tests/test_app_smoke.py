@@ -57,7 +57,7 @@ def test_student_login_and_dashboard():
 def test_admin_dashboard_access():
     app = make_app()
     client = app.test_client()
-    client.post("/login", data={"username": "admin", "password": "admin123", "role": "admin"})
+    client.post("/login", data={"username": "admin", "password": "admin-secure-proctor-fallback-2026", "role": "admin"})
     response = client.get("/admin/dashboard")
     assert response.status_code == 200
     assert b"Proctoring Dashboard" in response.data
@@ -86,7 +86,7 @@ def test_admin_can_delete_student_account():
         db.session.commit()
         user_id = user.id
 
-    client.post("/login", data={"username": "admin", "password": "admin123", "role": "admin"})
+    client.post("/login", data={"username": "admin", "password": "admin-secure-proctor-fallback-2026", "role": "admin"})
     response = client.post(f"/admin/students/{user_id}/delete", follow_redirects=True)
     assert response.status_code == 200
     assert b"has been deleted" in response.data

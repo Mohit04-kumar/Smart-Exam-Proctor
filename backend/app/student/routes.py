@@ -180,6 +180,23 @@ def complete_device_check():
 @student_required
 def exam_precheck():
     payload = request.get_json(silent=True) or request.form
+    
+    # Check and reset gaze calibration if User-Agent changed to force device re-calibration
+    calibration = current_user.get_gaze_calibration()
+    if calibration and "user_agent" in calibration:
+        saved_ua = calibration.get("user_agent", "")
+        current_ua = request.headers.get("User-Agent", "")
+        if saved_ua != current_ua:
+            current_user.gaze_calibration_json = None
+            from app.extensions import db
+            db.session.commit()
+            log_activity(
+                current_user.id,
+                "gaze_calibration_reset_device_switch",
+                remarks="Gaze calibration reset due to device switch."
+            )
+            flash("Eye tracking calibration reset because you switched devices. Please re-calibrate.", "info")
+
     if not _has_face_profile(current_user):
         clear_identity_session()
         return jsonify(_exam_readiness(current_user)), 400
