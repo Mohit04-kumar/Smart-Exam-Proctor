@@ -622,3 +622,276 @@ def generate_report_docx(exam: Exam, logs: list[CheatingLog]) -> io.BytesIO:
     doc.save(buffer)
     buffer.seek(0)
     return buffer
+
+
+def generate_report_pdf(exam: Exam, logs: list[CheatingLog]) -> io.BytesIO:
+    import io
+    from reportlab.lib.pagesizes import letter
+    from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle
+    from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+    from reportlab.lib import colors
+    from reportlab.lib.units import inch
+
+    buffer = io.BytesIO()
+    
+    # Page setup - 0.75 in (54 points) margins
+    doc = SimpleDocTemplate(
+        buffer,
+        pagesize=letter,
+        leftMargin=54,
+        rightMargin=54,
+        topMargin=54,
+        bottomMargin=54
+    )
+    
+    story = []
+    styles = getSampleStyleSheet()
+    
+    # Custom color palette
+    c_primary = colors.HexColor("#1A365D")   # Deep Corporate Navy
+    c_secondary = colors.HexColor("#4A5568") # Cool Slate Gray
+    c_text = colors.HexColor("#2D3748")      # Charcoal
+    c_border = colors.HexColor("#E2E8F0")    # Very light grey
+    c_bg_light = colors.HexColor("#F7FAFC")  # Off-white background
+    
+    # Custom Typography styles
+    style_title = ParagraphStyle(
+        'DocTitle',
+        parent=styles['Normal'],
+        fontName='Helvetica-Bold',
+        fontSize=24,
+        textColor=c_primary,
+        leading=28,
+        alignment=1, # Center
+        spaceAfter=4
+    )
+    
+    style_subtitle = ParagraphStyle(
+        'DocSubtitle',
+        parent=styles['Normal'],
+        fontName='Helvetica-Oblique',
+        fontSize=11,
+        textColor=c_secondary,
+        leading=14,
+        alignment=1, # Center
+        spaceAfter=20
+    )
+    
+    style_h1 = ParagraphStyle(
+        'SectionHeader',
+        parent=styles['Normal'],
+        fontName='Helvetica-Bold',
+        fontSize=13,
+        textColor=c_primary,
+        leading=16,
+        spaceBefore=15,
+        spaceAfter=8,
+        keepWithNext=True
+    )
+    
+    style_label = ParagraphStyle(
+        'TableLabel',
+        parent=styles['Normal'],
+        fontName='Helvetica-Bold',
+        fontSize=9.5,
+        textColor=c_secondary,
+        leading=12
+    )
+    
+    style_value = ParagraphStyle(
+        'TableValue',
+        parent=styles['Normal'],
+        fontName='Helvetica',
+        fontSize=9.5,
+        textColor=c_text,
+        leading=12
+    )
+
+    style_header_cell = ParagraphStyle(
+        'HeaderCell',
+        parent=styles['Normal'],
+        fontName='Helvetica-Bold',
+        fontSize=9.5,
+        textColor=colors.white,
+        leading=12
+    )
+
+    style_footer = ParagraphStyle(
+        'FooterConfidential',
+        parent=styles['Normal'],
+        fontName='Helvetica-Bold',
+        fontSize=8,
+        textColor=colors.HexColor("#A0AEC0"),
+        leading=10,
+        alignment=1,
+        spaceBefore=30
+    )
+
+    # Document Header
+    story.append(Paragraph("SMART EXAM PROCTOR", style_title))
+    story.append(Paragraph("Official Candidate Assessment & Integrity Verification Report", style_subtitle))
+    
+    # Section 1: Candidate Info
+    story.append(Paragraph("1. Candidate & Assessment Information", style_h1))
+    
+    info_data = [
+        [Paragraph("Candidate Name", style_label), Paragraph(exam.student.full_name, style_value)],
+        [Paragraph("Enrollment Number", style_label), Paragraph(exam.student.roll_number or exam.student.username, style_value)],
+        [Paragraph("Email Address", style_label), Paragraph(exam.student.email or "N/A", style_value)],
+        [Paragraph("Phone Number", style_label), Paragraph(exam.student.phone_number or "N/A", style_value)],
+        [Paragraph("Assessment Title", style_label), Paragraph(exam.title, style_value)],
+        [Paragraph("Date & Time (UTC)", style_label), Paragraph(exam.started_at.strftime("%Y-%m-%d %H:%M:%S") if exam.started_at else "N/A", style_value)],
+    ]
+    
+    t_info = Table(info_data, colWidths=[2.0*inch, 5.0*inch])
+    t_info.setStyle(TableStyle([
+        ('BACKGROUND', (0,0), (0,-1), c_bg_light),
+        ('GRID', (0,0), (-1,-1), 0.5, c_border),
+        ('PADDING', (0,0), (-1,-1), 6),
+        ('VALIGN', (0,0), (-1,-1), 'MIDDLE'),
+    ]))
+    story.append(t_info)
+    story.append(Spacer(1, 10))
+    
+    # Section 2: Performance & Integrity Summary
+    story.append(Paragraph("2. Performance & Integrity Summary", style_h1))
+    
+    summary = report_summary(exam, logs)
+    verdict = str(summary['final_integrity_result']).upper()
+    
+    if verdict == "CLEAN":
+        v_color = colors.HexColor("#10B981") # Emerald Green
+    elif verdict == "WARNING":
+        v_color = colors.HexColor("#F59E0B") # Amber
+    else:
+        v_color = colors.HexColor("#EF4444") # Red
+        
+    style_verdict = ParagraphStyle(
+        'VerdictText',
+        parent=style_value,
+        fontName='Helvetica-Bold',
+        textColor=v_color
+    )
+    
+    summary_data = [
+        [Paragraph("Academic Score", style_label), Paragraph(f"{exam.score_percent:.1f}%", style_value)],
+        [Paragraph("Correct Answers", style_label), Paragraph(f"{exam.correct_answers} / {exam.total_questions}", style_value)],
+        [Paragraph("AI Proctoring Risk Index", style_label), Paragraph(f"{summary['suspicion_score']:.1f}%", style_value)],
+        [Paragraph("Total Recorded Violations", style_label), Paragraph(str(summary['total_violations']), style_value)],
+        [Paragraph("Face Verification Status", style_label), Paragraph(str(summary['identity_verification']).title(), style_value)],
+        [Paragraph("Liveness Check Status", style_label), Paragraph(str(summary['liveness_verification']).title(), style_value)],
+        [Paragraph("Anti-Spoof Check", style_label), Paragraph(str(summary['spoof_detection']).title(), style_value)],
+        [Paragraph("Overall Integrity Verdict", style_label), Paragraph(verdict, style_verdict)],
+    ]
+    
+    t_summary = Table(summary_data, colWidths=[2.0*inch, 5.0*inch])
+    t_summary.setStyle(TableStyle([
+        ('BACKGROUND', (0,0), (0,-1), c_bg_light),
+        ('GRID', (0,0), (-1,-1), 0.5, c_border),
+        ('PADDING', (0,0), (-1,-1), 6),
+        ('VALIGN', (0,0), (-1,-1), 'MIDDLE'),
+    ]))
+    story.append(t_summary)
+    story.append(Spacer(1, 10))
+    
+    # Section 3: Detailed Answer Breakdown
+    story.append(Paragraph("3. Detailed Answer Breakdown", style_h1))
+    
+    grade = grade_answers(exam, exam.answers())
+    
+    ans_headers = [
+        Paragraph("Question", style_header_cell),
+        Paragraph("Selected Answer", style_header_cell),
+        Paragraph("Correct Answer", style_header_cell),
+        Paragraph("Result", style_header_cell)
+    ]
+    ans_data = [ans_headers]
+    
+    for item in grade["detail"]:
+        res_style = ParagraphStyle(
+            'ResultStatus',
+            parent=style_value,
+            fontName='Helvetica-Bold',
+            textColor=colors.HexColor("#10B981") if item["is_correct"] else colors.HexColor("#EF4444")
+        )
+        ans_data.append([
+            Paragraph(str(item["question"]), style_value),
+            Paragraph(str(item["selected"]), style_value),
+            Paragraph(str(item["correct_answer"]), style_value),
+            Paragraph("Correct" if item["is_correct"] else "Incorrect", res_style)
+        ])
+        
+    t_answers = Table(ans_data, colWidths=[3.0*inch, 1.4*inch, 1.4*inch, 1.2*inch])
+    t_answers.setStyle(TableStyle([
+        ('BACKGROUND', (0,0), (-1,0), c_primary),
+        ('GRID', (0,0), (-1,-1), 0.5, c_border),
+        ('PADDING', (0,0), (-1,-1), 6),
+        ('VALIGN', (0,0), (-1,-1), 'TOP'),
+        ('ROWBACKGROUNDS', (0,1), (-1,-1), [colors.white, c_bg_light])
+    ]))
+    story.append(t_answers)
+    story.append(Spacer(1, 10))
+    
+    # Section 4: Integrity Incident Log
+    story.append(Paragraph("4. Integrity & Proctoring Incident Log", style_h1))
+    
+    if logs:
+        log_headers = [
+            Paragraph("Timestamp", style_header_cell),
+            Paragraph("Incident Category", style_header_cell),
+            Paragraph("Severity", style_header_cell),
+            Paragraph("Description / Details", style_header_cell)
+        ]
+        log_data = [log_headers]
+        
+        for log in logs:
+            sev = log.severity.upper()
+            if log.severity == "critical":
+                s_color = colors.HexColor("#EF4444") # Red
+            elif log.severity == "high":
+                s_color = colors.HexColor("#F59E0B") # Amber
+            elif log.severity == "medium":
+                s_color = colors.HexColor("#3B82F6") # Blue
+            else:
+                s_color = colors.HexColor("#64748B") # Slate Gray
+                
+            sev_style = ParagraphStyle(
+                'LogSeverity',
+                parent=style_value,
+                fontName='Helvetica-Bold',
+                textColor=s_color
+            )
+            
+            timestamp_str = log.timestamp.strftime("%H:%M:%S") if log.timestamp else "N/A"
+            log_data.append([
+                Paragraph(timestamp_str, style_value),
+                Paragraph(log.event_type.replace("_", " ").title(), style_value),
+                Paragraph(sev, sev_style),
+                Paragraph(log.message, style_value)
+            ])
+            
+        t_logs = Table(log_data, colWidths=[1.1*inch, 1.6*inch, 1.0*inch, 3.3*inch])
+        t_logs.setStyle(TableStyle([
+            ('BACKGROUND', (0,0), (-1,0), c_primary),
+            ('GRID', (0,0), (-1,-1), 0.5, c_border),
+            ('PADDING', (0,0), (-1,-1), 6),
+            ('VALIGN', (0,0), (-1,-1), 'TOP'),
+            ('ROWBACKGROUNDS', (0,1), (-1,-1), [colors.white, c_bg_light])
+        ]))
+        story.append(t_logs)
+    else:
+        style_clean = ParagraphStyle(
+            'CleanNotice',
+            parent=style_value,
+            fontName='Helvetica-Oblique',
+            textColor=colors.HexColor("#4A5568")
+        )
+        story.append(Paragraph("No suspicious incidents or proctoring warnings were recorded during this assessment. Integrity index is 100% clean.", style_clean))
+        
+    story.append(Spacer(1, 20))
+    story.append(Paragraph("CONFIDENTIAL - AUTOMATICALLY COMPILED BY SMART EXAM PROCTOR INTEGRITY SERVICE", style_footer))
+    
+    doc.build(story)
+    buffer.seek(0)
+    return buffer
+

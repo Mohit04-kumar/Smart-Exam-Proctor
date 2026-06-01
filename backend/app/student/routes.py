@@ -278,11 +278,11 @@ def download_report(exam_id: int):
         return Response("Forbidden", status=403)
     logs = get_exam_logs(exam.id, limit=500)
     
-    from app.services.exam_service import generate_report_docx
-    buffer = generate_report_docx(exam, logs)
+    from app.services.exam_service import generate_report_pdf
+    buffer = generate_report_pdf(exam, logs)
     
     return Response(
         buffer.getvalue(),
-        mimetype="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-        headers={"Content-Disposition": f"attachment; filename=exam_report_{exam.id}.docx"},
+        mimetype="application/pdf",
+        headers={"Content-Disposition": f"attachment; filename=exam_report_{exam.id}.pdf"},
     )
