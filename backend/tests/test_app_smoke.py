@@ -216,3 +216,39 @@ def test_browser_security_event_scores_and_logs():
             assert log is not None
             assert log.warning_level == 2
             assert log.score_delta == 10
+
+
+def test_navigation_locked_during_active_exam():
+    app = make_app()
+    client = app.test_client()
+    with client:
+        client.post("/login", data={"username": "student", "password": "student123", "role": "student"})
+        mark_exam_ready(client, app)
+        # Start the exam
+        client.post("/exam/start")
+        with app.app_context():
+            user = User.query.filter_by(username="student").first()
+            exam = Exam.query.filter_by(user_id=user.id).order_by(Exam.id.desc()).first()
+            assert exam is not None
+            assert exam.status == "in_progress"
+
+        # Try navigating to the profile page
+        response = client.get("/student/profile", follow_redirects=False)
+        # It should redirect (302) to the exam page
+        assert response.status_code == 302
+        assert response.headers["Location"].endswith(f"/exam/{exam.id}")
+
+        # Try navigating to the student dashboard
+        response = client.get("/student/dashboard", follow_redirects=False)
+        assert response.status_code == 302
+        assert response.headers["Location"].endswith(f"/exam/{exam.id}")
+
+        # Try navigating to the landing page /
+        response = client.get("/", follow_redirects=False)
+        assert response.status_code == 302
+        assert response.headers["Location"].endswith(f"/exam/{exam.id}")
+
+        # Try accessing active exam page - it should be allowed (200)
+        response = client.get(f"/exam/{exam.id}")
+        assert response.status_code == 200
+

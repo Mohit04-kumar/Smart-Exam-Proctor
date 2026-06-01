@@ -30,6 +30,28 @@ from app.utils.security import save_profile_image, student_required
 
 student_bp = Blueprint("student", __name__)
 
+
+@student_bp.before_app_request
+def restrict_navigation_during_exam():
+    if current_user.is_authenticated and current_user.role == "student":
+        from app.models import Exam
+        active_exam = Exam.query.filter_by(user_id=current_user.id, status="in_progress").first()
+        if active_exam:
+            allowed_endpoints = {
+                "student.exam_page",
+                "static",
+                "auth.logout",
+            }
+            endpoint = request.endpoint or ""
+            is_allowed = (
+                endpoint in allowed_endpoints
+                or endpoint.startswith("api.")
+            )
+            if not is_allowed:
+                flash("You have an active exam in progress. Navigation is locked until submission.", "warning")
+                return redirect(url_for("student.exam_page", exam_id=active_exam.id))
+
+
 START_BLOCKED_MESSAGE = (
     "Unable to start exam. Please ensure camera, microphone, and identity verification are successful."
 )
