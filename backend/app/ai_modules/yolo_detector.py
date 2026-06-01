@@ -36,7 +36,7 @@ class YOLODetector:
         "tv": ("electronic_device", "high", "External screen detected."),
     }
 
-    def __init__(self, model_path: str | None = None, confidence_threshold: float = 0.35) -> None:
+    def __init__(self, model_path: str | None = None, confidence_threshold: float = 0.25) -> None:
         self.model_path = model_path or self._default_model_path()
         self.confidence_threshold = confidence_threshold
         self.model = None
