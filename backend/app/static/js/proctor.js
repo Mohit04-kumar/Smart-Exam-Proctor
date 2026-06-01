@@ -27,6 +27,10 @@ class ProctorClient {
         this.resumeButton = document.getElementById("resumeSecureExam");
         this.remainingSeconds = Number(config.durationSeconds || 1800);
         this.warningLimit = Number(config.warningLimit || 5);
+        this.isMobile = /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+        if (this.isMobile) {
+            this.warningLimit = Math.max(this.warningLimit, 10);
+        }
         this.seriousWarningCount = 0;
         this.tabSwitchCount = 0;
         this.warnings = [];
@@ -51,6 +55,11 @@ class ProctorClient {
         this.updateTimer();
         this.detectorStatus.textContent = "Standby";
         this.overlay.innerHTML = "<span>Secure launch required</span>";
+        if (this.isMobile) {
+            window.setTimeout(() => {
+                window.showToast?.("Mobile Mode Active", "Proctoring checks are relaxed to accommodate mobile screens and notification interruptions.", "info");
+            }, 1000);
+        }
         if (this.config.autoStart) {
             this.launchStatus.textContent = "Preparing secure exam environment";
             window.setTimeout(() => this.startSecureExam(), 300);
@@ -221,6 +230,13 @@ class ProctorClient {
 
     async startMedia() {
         if (this.mediaStream) return;
+        if (!window.isSecureContext) {
+            this.overlay.classList.add("alerting");
+            const httpsWarning = "Webcam access requires a secure HTTPS connection. Please access this website using a secure HTTPS URL.";
+            this.overlay.innerHTML = `<span>HTTPS Required</span><span style="font-size: 0.8rem; margin-top: 5px; max-width: 80%; display: block; text-align: center;">${httpsWarning}</span>`;
+            window.showToast?.("HTTPS Connection Required", httpsWarning, "danger");
+            throw new Error("Secure context required for camera access.");
+        }
         try {
             const stream = await navigator.mediaDevices.getUserMedia({
                 video: { width: { ideal: 960 }, height: { ideal: 720 }, facingMode: "user" },
