@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Smart Exam Proctor | Student Project</title>
+    <title>Smart Exam Proctor | AI Proctored Examination Platform</title>
     <link rel="preconnect" href="https://cdn.jsdelivr.net">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -13,52 +13,53 @@
     <link rel="stylesheet" href="static/css/styles.css">
     <link rel="stylesheet" href="static/css/lightmode-overrides.css">
     <style>
-        /* Modern scroll reveal effects */
-        .reveal {
-            opacity: 0;
-            transform: translateY(30px);
-            transition: opacity 0.8s cubic-bezier(0.16, 1, 0.3, 1), transform 0.8s cubic-bezier(0.16, 1, 0.3, 1);
-        }
-        .reveal.visible {
-            opacity: 1;
-            transform: translateY(0);
-        }
-        /* Connection banner styling */
         #backendConfigBanner {
-            position: sticky;
-            top: 0;
-            z-index: 1050;
-            box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+            position: relative;
+            z-index: 1085;
+            margin: 0;
+            border-radius: 0;
+            border: none;
+            border-bottom: 1px solid rgba(255, 193, 7, 0.3);
+            background: rgba(255, 193, 7, 0.14);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
         }
     </style>
 </head>
 <body class="landing-body">
-    <!-- Demo Connection Banner -->
-    <div id="backendConfigBanner" class="alert alert-warning alert-dismissible fade show d-none" role="alert" style="margin: 0; border-radius: 0; border: none; background: rgba(255, 193, 7, 0.15); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-bottom: 1px solid rgba(255, 193, 7, 0.3); color: #ffc107;">
+    <div id="backendConfigBanner" class="alert alert-warning alert-dismissible fade show d-none" role="alert">
         <div class="container d-flex align-items-center justify-content-between flex-wrap gap-2">
             <span>
                 <i class="bi bi-exclamation-triangle-fill me-2"></i>
-                <strong>Demo Mode:</strong> Connect this static frontend to your running Flask backend to enable Login & Registration.
+                <strong>Connect Backend:</strong> Link your running Flask backend URL to enable Login, Registration, and Live Exams.
             </span>
-            <button class="btn btn-warning btn-sm" onclick="openBackendConfig()" style="font-weight: 600; border-radius: 6px;">
+            <button class="btn btn-warning btn-sm" onclick="openBackendConfig()" style="font-weight: 700; border-radius: 8px;">
                 Connect Backend
             </button>
         </div>
     </div>
 
     <div class="toast-container position-fixed top-0 end-0 p-3" id="toastArea"></div>
-    
+
     <form class="theme-form theme-toggle-form">
         <input type="hidden" name="theme" value="light">
         <button class="sidebar-action" type="submit"><i class="bi bi-circle-half"></i> Switch to Light Mode</button>
     </form>
 
-    <nav class="landing-nav">
-        <a class="brand-lockup" href="#">Smart Exam Proctor</a>
+    <nav class="landing-nav" id="landingNav">
+        <a class="brand-lockup" href="#">
+            <span class="gp-icon-circle gp-badge-indigo" style="width: 2.35rem; height: 2.35rem; font-size: 1.05rem;"><i class="bi bi-shield-check"></i></span>
+            <span class="ms-2">Smart Exam Proctor</span>
+        </a>
+        <div class="landing-nav-links">
+            <a href="#capabilities">Capabilities</a>
+            <a href="#pipeline">AI Engine</a>
+            <a href="#roles">For Teams</a>
+            <a href="#workflow">Workflow</a>
+        </div>
         <div class="nav-actions">
-            <!-- Settings Gear Button -->
-            <button id="btnConfigBackend" class="btn btn-ghost" title="Configure Backend URL" style="padding: 0.5rem; display: flex; align-items: center; justify-content: center; border-radius: 8px;">
-                <i class="bi bi-gear" style="font-size: 1.2rem;"></i>
+            <button id="btnConfigBackend" class="btn btn-ghost" title="Configure Backend URL" type="button" style="padding: 0.5rem 0.75rem;">
+                <i class="bi bi-gear"></i>
             </button>
             <a class="btn btn-ghost login-link" href="#">Login</a>
             <a class="btn btn-primary register-link" href="#">Register</a>
@@ -66,101 +67,253 @@
     </nav>
 
     <main class="hero-shell">
-        <section class="hero-copy animate-in reveal">
-            <p class="eyebrow">Final year project</p>
-            <h1>Online Exam Proctoring System</h1>
-            <p class="hero-lede">A Flask-based exam portal with student registration, one-step exam launch checks, live monitoring, admin review, and report generation. The interface is kept simple so the flow is easy to explain during a project demo.</p>
+        <section class="hero-copy pro-enter" style="--stagger: 0;">
+            <div class="hero-badge-row">
+                <span class="live-pill"><span class="live-dot" aria-hidden="true"></span> Real-Time AI Proctoring</span>
+                <span class="gp-pill"><i class="bi bi-cpu text-primary"></i> MediaPipe · YOLOv8 · Face Match</span>
+            </div>
+            <h1>Intelligent Online Exam Proctoring</h1>
+            <p class="hero-lede">Run high-integrity online assessments with automated face &amp; liveness verification, real-time gaze and prohibited-object detection, browser lockdown, and instant PDF integrity reports.</p>
             <div class="hero-actions">
                 <a class="btn btn-primary btn-lg login-link" href="#">
                     <i class="bi bi-box-arrow-in-right"></i>
-                    Open demo
+                    Sign In to Portal
                 </a>
                 <a class="btn btn-ghost btn-lg register-link" href="#">
                     <i class="bi bi-person-plus"></i>
-                    Student signup
+                    Candidate Registration
                 </a>
             </div>
         </section>
-        <section class="hero-product animate-in reveal" aria-label="Platform preview">
-            <div class="preview-window">
-                <div class="preview-topbar"><span></span><span></span><span></span></div>
-                <div class="preview-grid">
-                    <div class="preview-camera">
-                        <div class="face-frame"></div>
-                        <span class="scan-line"></span>
-                        <strong>Camera Preview</strong>
+
+        <section class="hero-product pro-enter" style="--stagger: 1;" aria-label="Platform live telemetry preview">
+            <div class="hero-product-stage" id="heroPreviewStage">
+                <div class="hero-float-pill pill-top">
+                    <span class="live-dot text-success" aria-hidden="true"></span>
+                    <span>98.4% Face Identity Match</span>
+                </div>
+
+                <div class="preview-window preview-window-pro" id="heroPreviewCard">
+                    <div class="preview-sheen" aria-hidden="true"></div>
+                    <div class="preview-topbar">
+                        <span></span><span></span><span></span>
+                        <small class="preview-topbar-title">AI Proctor Session · Live Telemetry</small>
                     </div>
-                    <div class="preview-card">
-                        <span>Risk Score</span>
-                        <strong>18%</strong>
-                        <i class="bi bi-activity"></i>
+                    <div class="preview-grid">
+                        <div class="preview-camera">
+                            <span class="preview-live-tag"><span class="live-dot text-success" aria-hidden="true"></span> CAM ACTIVE</span>
+                            <div class="preview-cam-reticle">
+                                <span class="radar-ring ring-sm" aria-hidden="true"></span>
+                                <i class="bi bi-person-bounding-box"></i>
+                            </div>
+                            <span class="scan-line"></span>
+                            <div class="preview-cam-meta">
+                                <strong>Live Face &amp; Gaze Mesh</strong>
+                                <small>468 landmarks · Gaze centered</small>
+                            </div>
+                            <div class="preview-waveform" aria-hidden="true">
+                                <span></span><span></span><span></span><span></span><span></span><span></span>
+                            </div>
+                        </div>
+                        <div class="preview-card">
+                            <span>Integrity Risk</span>
+                            <strong>4%</strong>
+                            <small class="preview-metric-sub text-success"><i class="bi bi-check-circle-fill"></i> Clean Standing</small>
+                            <i class="bi bi-shield-check preview-bg-icon"></i>
+                        </div>
+                        <div class="preview-card warning">
+                            <span>Prohibited Objects</span>
+                            <strong>0</strong>
+                            <small class="preview-metric-sub"><i class="bi bi-eye-fill"></i> YOLOv8 Scanning</small>
+                            <i class="bi bi-phone-vibrate preview-bg-icon"></i>
+                        </div>
+                        <div class="preview-table preview-stream">
+                            <div class="preview-stream-row">
+                                <span class="stream-left"><i class="stream-dot is-green"></i> Identity Match</span>
+                                <span class="stream-badge is-green">98.4%</span>
+                            </div>
+                            <div class="preview-stream-row">
+                                <span class="stream-left"><i class="stream-dot is-indigo"></i> Head &amp; Eye Gaze</span>
+                                <span class="stream-badge is-indigo">Centered</span>
+                            </div>
+                            <div class="preview-stream-row">
+                                <span class="stream-left"><i class="stream-dot is-cyan"></i> Audio &amp; Focus Guard</span>
+                                <span class="stream-badge is-cyan">Locked</span>
+                            </div>
+                        </div>
                     </div>
-                    <div class="preview-card warning">
-                        <span>Warnings</span>
-                        <strong>3</strong>
-                        <i class="bi bi-exclamation-triangle"></i>
-                    </div>
-                    <div class="preview-table">
-                        <span></span><span></span><span></span><span></span>
-                    </div>
+                </div>
+
+                <div class="hero-float-pill pill-bottom">
+                    <i class="bi bi-lock-fill text-primary"></i>
+                    <span>Fullscreen &amp; Route Lock Active</span>
                 </div>
             </div>
         </section>
     </main>
 
-    <section class="feature-band animate-in reveal">
-        <article><i class="bi bi-camera-video"></i><strong>Monitoring</strong><span>Camera, browser, audio, and activity checks.</span></article>
-        <article><i class="bi bi-graph-up-arrow"></i><strong>Dashboard</strong><span>Student progress, admin summaries, and report exports.</span></article>
-        <article><i class="bi bi-lock"></i><strong>Access Control</strong><span>Separate student and admin flows with protected forms.</span></article>
-    </section>
-
-    <section class="landing-stats reveal" aria-label="Project statistics">
-        <article><strong class="stat-number" data-count="6">0</strong><span>Checks</span></article>
-        <article><strong class="stat-number" data-count="36">0</strong><span>Routes</span></article>
-        <article><strong class="stat-number" data-count="4">0</strong><span>Smoke tests</span></article>
-        <article><strong class="stat-number" data-count="100">0</strong><span>Mobile ready</span></article>
-    </section>
-
-    <section class="flow-section reveal">
-        <div class="section-kicker">
-            <p class="eyebrow">How it works</p>
-            <h2>From login to report in one clear flow</h2>
+    <section class="landing-section" id="capabilities">
+        <div class="landing-section-head reveal-item">
+            <div>
+                <p class="eyebrow">Core Capabilities</p>
+                <h2>Six layers of automated exam integrity</h2>
+            </div>
+            <p class="section-sub">Every session combines computer vision, audio telemetry, and browser-level restrictions into one unified risk engine.</p>
         </div>
-        <div class="flow-grid">
-            <article><span>01</span><i class="bi bi-person-check"></i><strong>Login</strong><p>Students and admins enter through separate role-based sessions.</p></article>
-            <article><span>02</span><i class="bi bi-shield-check"></i><strong>Unified Check</strong><p>Camera, microphone, fullscreen, identity, and liveness are validated together.</p></article>
-            <article><span>03</span><i class="bi bi-camera-video"></i><strong>Live Exam</strong><p>The exam page tracks fullscreen, camera status, audio, and activity warnings.</p></article>
-            <article><span>04</span><i class="bi bi-file-earmark-bar-graph"></i><strong>Report</strong><p>Scores, warnings, screenshots, and CSV exports are available after submission.</p></article>
+        <div class="landing-capabilities-grid">
+            <article class="landing-cap-card reveal-item" style="--stagger: 0;">
+                <div class="gp-icon-circle gp-badge-indigo"><i class="bi bi-person-check-fill"></i></div>
+                <h3>Face &amp; Identity Matching</h3>
+                <p>Compares live candidate frames against encrypted 128-D face encodings with anti-spoof lighting and blur checks before launch.</p>
+            </article>
+            <article class="landing-cap-card reveal-item" style="--stagger: 1;">
+                <div class="gp-icon-circle gp-badge-purple"><i class="bi bi-eye-fill"></i></div>
+                <h3>Gaze &amp; Head-Pose Tracking</h3>
+                <p>Tracks 468 MediaPipe facial landmarks and iris ratios to detect sustained off-screen looking and abnormal head rotation.</p>
+            </article>
+            <article class="landing-cap-card reveal-item" style="--stagger: 2;">
+                <div class="gp-icon-circle gp-badge-orange"><i class="bi bi-phone-fill"></i></div>
+                <h3>YOLOv8 Object Detection</h3>
+                <p>Identifies unauthorized mobile phones, books, handwritten notes, and secondary electronic devices directly in the webcam frame.</p>
+            </article>
+            <article class="landing-cap-card reveal-item" style="--stagger: 3;">
+                <div class="gp-icon-circle gp-badge-green"><i class="bi bi-people-fill"></i></div>
+                <h3>Multi-Person &amp; Audio Guard</h3>
+                <p>Flags multiple faces in frame, sustained mouth movement, and elevated ambient microphone noise with automatic evidence capture.</p>
+            </article>
+            <article class="landing-cap-card reveal-item" style="--stagger: 4;">
+                <div class="gp-icon-circle gp-badge-indigo"><i class="bi bi-window-lock"></i></div>
+                <h3>Fullscreen &amp; Route Lockdown</h3>
+                <p>Enforces fullscreen mode, blocks copy/paste and tab switching, and locks student navigation strictly to the active exam.</p>
+            </article>
+            <article class="landing-cap-card reveal-item" style="--stagger: 5;">
+                <div class="gp-icon-circle gp-badge-purple"><i class="bi bi-file-earmark-pdf-fill"></i></div>
+                <h3>Instant Reports &amp; Snapshots</h3>
+                <p>Generates downloadable PDF reports, answer breakdowns, severity timelines, and cloud or local evidence snapshots.</p>
+            </article>
         </div>
     </section>
 
-    <section class="showcase-section reveal">
-        <div class="showcase-copy">
-            <p class="eyebrow">Project notes</p>
-            <h2>Simple screens, complete workflow.</h2>
-            <p>This final-year build focuses on clarity: readable dashboards, evidence snapshots, and a smooth exam workflow that is easy to present in front of a reviewer.</p>
-            <div class="mini-card-grid">
-                <article>
-                    <i class="bi bi-people"></i>
-                    <strong>Team work</strong>
-                    <p>Frontend, backend, and monitoring modules are connected into one working project.</p>
-                </article>
-                <article>
-                    <i class="bi bi-person-workspace"></i>
-                    <strong>Usability focus</strong>
-                    <p>The UI stays readable, responsive, and review-ready.</p>
-                </article>
+    <section class="landing-stats reveal-item" aria-label="Platform telemetry highlights">
+        <article><strong class="stat-number" data-count="6">0</strong><span>Verification &amp; Proctor Layers</span></article>
+        <article><strong class="stat-number" data-count="468">0</strong><span>Facial Mesh Landmarks</span></article>
+        <article><strong class="stat-number" data-count="36">0</strong><span>Protected Web &amp; API Routes</span></article>
+        <article><strong class="stat-number" data-count="100">0</strong><span>Browser &amp; Mobile Responsive</span></article>
+    </section>
+
+    <section class="landing-section" id="pipeline">
+        <div class="landing-section-head reveal-item">
+            <div>
+                <p class="eyebrow">AI Analysis Pipeline</p>
+                <h2>How every exam frame is scored in real time</h2>
+            </div>
+            <p class="section-sub">Signals must persist past natural human movement thresholds before escalating into logged warnings or evidence snapshots.</p>
+        </div>
+        <div class="pipeline-track">
+            <article class="pipeline-node reveal-item" style="--stagger: 0;">
+                <div class="pipeline-step-num"><span>Step 01</span><i class="bi bi-camera-video"></i></div>
+                <strong>Frame &amp; Audio Capture</strong>
+                <p>Webcam frames and mic RMS levels stream every ~1.3 seconds over CSRF-protected APIs.</p>
+            </article>
+            <article class="pipeline-node reveal-item" style="--stagger: 1;">
+                <div class="pipeline-step-num"><span>Step 02</span><i class="bi bi-bounding-box"></i></div>
+                <strong>MediaPipe Landmark Mesh</strong>
+                <p>Extracts head pitch/yaw/roll, iris gaze vectors, blink ratio, and mouth openness.</p>
+            </article>
+            <article class="pipeline-node reveal-item" style="--stagger: 2;">
+                <div class="pipeline-step-num"><span>Step 03</span><i class="bi bi-cpu"></i></div>
+                <strong>YOLOv8 &amp; Face Match</strong>
+                <p>Detects prohibited items and verifies identity against the candidate's pre-exam baseline.</p>
+            </article>
+            <article class="pipeline-node reveal-item" style="--stagger: 3;">
+                <div class="pipeline-step-num"><span>Step 04</span><i class="bi bi-speedometer2"></i></div>
+                <strong>Temporal Risk Scoring</strong>
+                <p>Applies duration thresholds and cooldown windows to prevent false positives on normal motion.</p>
+            </article>
+            <article class="pipeline-node reveal-item" style="--stagger: 4;">
+                <div class="pipeline-step-num"><span>Step 05</span><i class="bi bi-file-earmark-check"></i></div>
+                <strong>Evidence &amp; PDF Report</strong>
+                <p>Saves high-severity snapshots, updates live admin telemetry, and builds PDF/CSV exports.</p>
+            </article>
+        </div>
+    </section>
+
+    <section class="landing-section" id="roles">
+        <div class="landing-section-head reveal-item">
+            <div>
+                <p class="eyebrow">Role-Based Portals</p>
+                <h2>Tailored experiences for candidates and administrators</h2>
+            </div>
+            <p class="section-sub">Separate authenticated sessions keep candidate assessments distraction-free while giving admins complete oversight.</p>
+        </div>
+        <div class="role-grid">
+            <article class="role-card reveal-item" style="--stagger: 0;">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="gp-icon-circle gp-badge-green"><i class="bi bi-mortarboard-fill"></i></div>
+                    <div>
+                        <h3 class="m-0 fw-bold">Candidate Exam Portal</h3>
+                        <span class="text-secondary small">Guided launch, clean workspace &amp; instant scorecards</span>
+                    </div>
+                </div>
+                <ul class="role-checklist">
+                    <li><i class="bi bi-check-circle-fill"></i> Live photo validation during student registration</li>
+                    <li><i class="bi bi-check-circle-fill"></i> One-click pre-exam check (camera, mic, fullscreen &amp; identity)</li>
+                    <li><i class="bi bi-check-circle-fill"></i> Scheduled Data Analysis &amp; SQL exam catalog</li>
+                    <li><i class="bi bi-check-circle-fill"></i> Performance charts, answer breakdown &amp; downloadable PDF reports</li>
+                </ul>
+            </article>
+            <article class="role-card reveal-item" style="--stagger: 1;">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="gp-icon-circle gp-badge-indigo"><i class="bi bi-shield-lock-fill"></i></div>
+                    <div>
+                        <h3 class="m-0 fw-bold">Admin Operations Console</h3>
+                        <span class="text-secondary small">Real-time monitoring, exam authoring &amp; student dossiers</span>
+                    </div>
+                </div>
+                <ul class="role-checklist">
+                    <li><i class="bi bi-check-circle-fill"></i> Candidate leaderboard, risk analytics &amp; auto-refreshing logs</li>
+                    <li><i class="bi bi-check-circle-fill"></i> Plain-text &amp; .docx MCQ exam template builder with scheduling</li>
+                    <li><i class="bi bi-check-circle-fill"></i> Clickable Student ID dossiers with complete history &amp; proofs</li>
+                    <li><i class="bi bi-check-circle-fill"></i> Evidence snapshot vault &amp; full security audit trail</li>
+                </ul>
+            </article>
+        </div>
+    </section>
+
+    <section class="flow-section landing-section" id="workflow">
+        <div class="landing-section-head reveal-item">
+            <div>
+                <p class="eyebrow">How It Works</p>
+                <h2>From registration to verified report in four steps</h2>
             </div>
         </div>
-        <div class="testimonial-stack">
-            <article><i class="bi bi-shuffle"></i><strong>Main modules</strong><span>Online assessment UI, evidence capture, and report analytics for quick review.</span></article>
-            <article><i class="bi bi-speedometer2"></i><strong>Project highlights</strong><span>Readable dashboards, interactive exam controls, and snapshot review screens.</span></article>
+        <div class="flow-grid">
+            <article class="reveal-item" style="--stagger: 0;"><span>01</span><i class="bi bi-person-check"></i><strong>Register &amp; Enroll</strong><p>Students sign up with live face quality validation and encrypted encoding storage.</p></article>
+            <article class="reveal-item" style="--stagger: 1;"><span>02</span><i class="bi bi-shield-check"></i><strong>Unified Pre-Check</strong><p>Camera, microphone, fullscreen, and identity checks validate together before start.</p></article>
+            <article class="reveal-item" style="--stagger: 2;"><span>03</span><i class="bi bi-camera-video"></i><strong>AI-Proctored Exam</strong><p>Real-time vision, audio, and browser guards monitor integrity throughout the session.</p></article>
+            <article class="reveal-item" style="--stagger: 3;"><span>04</span><i class="bi bi-file-earmark-bar-graph"></i><strong>Report &amp; Export</strong><p>Scores, violations, evidence snapshots, and PDF reports are ready immediately.</p></article>
         </div>
     </section>
 
-    <footer class="landing-footer reveal">
+    <section class="landing-section reveal-item">
+        <div class="landing-cta-banner">
+            <div>
+                <p class="eyebrow text-white-50 mb-1">Get Started</p>
+                <h2>Ready to launch a secure online exam?</h2>
+                <p>Sign in with your student or admin credentials, or create a new candidate account with live face enrollment.</p>
+            </div>
+            <div class="d-flex gap-3 flex-wrap">
+                <a class="btn btn-light btn-lg fw-bold login-link" href="#"><i class="bi bi-box-arrow-in-right"></i> Open Portal</a>
+                <a class="btn btn-outline-light btn-lg fw-bold register-link" href="#"><i class="bi bi-person-plus"></i> Create Account</a>
+            </div>
+        </div>
+    </section>
+
+    <footer class="landing-footer reveal-item">
         <a class="brand-lockup" href="#">Smart Exam Proctor</a>
         <div>
+            <a href="#capabilities">Capabilities</a>
+            <a href="#pipeline">AI Engine</a>
             <a class="login-link" href="#">Login</a>
             <a class="register-link" href="#">Register</a>
         </div>
@@ -169,36 +322,32 @@
     <!-- Backend Config Modal -->
     <div class="modal fade" id="backendConfigModal" tabindex="-1" aria-labelledby="backendConfigModalLabel" aria-hidden="true">
       <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content" style="background: var(--card-bg, #111b27); border: 1px solid var(--border-color, rgba(255,255,255,0.08)); border-radius: 12px; color: #fff;">
-          <div class="modal-header" style="border-bottom: 1px solid rgba(255,255,255,0.08);">
+        <div class="modal-content" style="background: var(--panel); border: 1px solid var(--border); border-radius: 18px; color: var(--text);">
+          <div class="modal-header" style="border-bottom: 1px solid var(--border);">
             <h5 class="modal-title d-flex align-items-center gap-2" id="backendConfigModalLabel">
               <i class="bi bi-hdd-network text-primary"></i> Connect Flask Backend
             </h5>
-            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
           </div>
           <div class="modal-body">
             <p class="text-secondary small mb-3">
-              Your exam platform runs on a Python Flask server. Enter its URL below to connect this Vercel static frontend to the login, register, and monitoring APIs.
+              This static Vercel frontend connects to your Python Flask backend. Enter your backend URL below (for example, your Render service URL or <code>http://127.0.0.1:5000</code>).
             </p>
             <div class="mb-3">
               <label for="inputBackendUrl" class="form-label small text-secondary">Backend Server URL</label>
               <div class="input-group">
-                <input type="url" class="form-control" id="inputBackendUrl" placeholder="https://your-backend.onrender.com" style="background: rgba(0,0,0,0.2); border: 1px solid rgba(255,255,255,0.1); color: #fff; border-radius: 8px 0 0 8px;">
-                <button class="btn btn-outline-secondary" type="button" id="btnTestConnection" style="color: #ccc; border-color: rgba(255,255,255,0.1); border-radius: 0 8px 8px 0;">Test</button>
+                <input type="url" class="form-control" id="inputBackendUrl" placeholder="https://your-backend.onrender.com">
+                <button class="btn btn-outline-secondary" type="button" id="btnTestConnection">Test</button>
               </div>
               <div id="connectionFeedback" class="form-text small mt-2 d-none"></div>
             </div>
-            <div class="bg-black bg-opacity-20 p-2.5 rounded mb-2 small text-secondary" style="border-radius: 8px; padding: 10px;">
-              <i class="bi bi-info-circle me-1 text-info"></i>
-              <strong>Tip:</strong> If running locally, use <code>http://127.0.0.1:5000</code>. If deployed on Render, use your Render service URL.
-            </div>
           </div>
-          <div class="modal-footer" style="border-top: 1px solid rgba(255,255,255,0.08);">
-            <button type="button" class="btn btn-outline-info me-auto" id="btnShareLink" style="border-radius: 8px; border-color: rgba(13, 202, 240, 0.4); color: #0dcaf0; display: none;">
+          <div class="modal-footer" style="border-top: 1px solid var(--border);">
+            <button type="button" class="btn btn-outline-info me-auto" id="btnShareLink" style="display: none;">
               <i class="bi bi-share me-1"></i> Share Link
             </button>
-            <button type="button" class="btn btn-ghost" data-bs-dismiss="modal" style="border-radius: 8px;">Cancel</button>
-            <button type="button" class="btn btn-primary" id="btnSaveBackend" style="border-radius: 8px;">Save Connection</button>
+            <button type="button" class="btn btn-ghost" data-bs-dismiss="modal">Cancel</button>
+            <button type="button" class="btn btn-primary" id="btnSaveBackend">Save Connection</button>
           </div>
         </div>
       </div>
@@ -219,12 +368,11 @@
             const banner = document.getElementById('backendConfigBanner');
             const btnConfig = document.getElementById('btnConfigBackend');
             const btnShare = document.getElementById('btnShareLink');
-            
-            const defaultBackendUrl = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1' 
-                ? 'http://127.0.0.1:5000' 
+
+            const defaultBackendUrl = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
+                ? 'http://127.0.0.1:5000'
                 : '';
 
-            // Check for backend URL in query parameter (e.g. ?backend=https://...)
             const urlParams = new URLSearchParams(window.location.search);
             const queryBackend = urlParams.get('backend');
             if (queryBackend) {
@@ -234,8 +382,6 @@
                         formattedQuery = 'http://' + formattedQuery;
                     }
                     localStorage.setItem('backend_url', formattedQuery);
-                    
-                    // Clean up URL query parameters from address bar
                     const newUrl = window.location.origin + window.location.pathname;
                     window.history.replaceState({}, document.title, newUrl);
                 }
@@ -249,7 +395,6 @@
                 const backendUrl = getBackendUrl();
                 const loginLinks = document.querySelectorAll('.login-link');
                 const registerLinks = document.querySelectorAll('.register-link');
-                
                 if (backendUrl) {
                     const baseUrl = backendUrl.replace(/\/$/, '');
                     loginLinks.forEach(link => link.href = `${baseUrl}/login`);
@@ -262,19 +407,14 @@
 
             function checkBanner() {
                 if (getBackendUrl()) {
-                    if (banner) banner.classList.add('d-none');
+                    banner?.classList.add('d-none');
                 } else {
-                    if (banner) banner.classList.remove('d-none');
+                    banner?.classList.remove('d-none');
                 }
             }
 
             function updateShareButton() {
-                const val = inputUrl.value.trim();
-                if (val) {
-                    btnShare.style.display = 'inline-block';
-                } else {
-                    btnShare.style.display = 'none';
-                }
+                btnShare.style.display = inputUrl.value.trim() ? 'inline-block' : 'none';
             }
 
             inputUrl.addEventListener('input', updateShareButton);
@@ -291,37 +431,24 @@
             btnShare.addEventListener('click', () => {
                 let val = inputUrl.value.trim();
                 if (!val) return;
-                if (!/^https?:\/\//i.test(val)) {
-                    val = 'http://' + val;
-                }
+                if (!/^https?:\/\//i.test(val)) val = 'http://' + val;
                 const shareUrl = `${window.location.origin}${window.location.pathname}?backend=${encodeURIComponent(val)}`;
-                
                 navigator.clipboard.writeText(shareUrl).then(() => {
-                    if (window.showToast) {
-                        window.showToast('Link Copied', 'Shareable link copied to clipboard!', 'success');
-                    } else {
-                        alert('Shareable link copied to clipboard: ' + shareUrl);
-                    }
+                    window.showToast?.('Link Copied', 'Shareable link copied to clipboard!', 'success');
                 }).catch(() => {
-                    alert('Could not copy link automatically. Here is your shareable link:\n' + shareUrl);
+                    alert('Shareable link:\n' + shareUrl);
                 });
             });
 
             btnSave.addEventListener('click', () => {
                 let val = inputUrl.value.trim();
                 if (val) {
-                    if (!/^https?:\/\//i.test(val)) {
-                        val = 'http://' + val;
-                    }
+                    if (!/^https?:\/\//i.test(val)) val = 'http://' + val;
                     localStorage.setItem('backend_url', val);
-                    if (window.showToast) {
-                        window.showToast('Backend Connected', `Frontend is now pointing to: ${val}`, 'success');
-                    }
+                    window.showToast?.('Backend Connected', `Frontend is now pointing to: ${val}`, 'success');
                 } else {
                     localStorage.removeItem('backend_url');
-                    if (window.showToast) {
-                        window.showToast('Backend Disconnected', 'Cleared custom backend URL config.', 'info');
-                    }
+                    window.showToast?.('Backend Disconnected', 'Cleared custom backend URL config.', 'info');
                 }
                 updateLinks();
                 checkBanner();
@@ -336,17 +463,13 @@
                     feedback.classList.remove('d-none');
                     return;
                 }
-                if (!/^https?:\/\//i.test(val)) {
-                    val = 'http://' + val;
-                }
-                
+                if (!/^https?:\/\//i.test(val)) val = 'http://' + val;
                 feedback.className = 'form-text small mt-2 text-info';
                 feedback.innerHTML = '<i class="spinner-border spinner-border-sm me-1"></i> Testing connection...';
                 feedback.classList.remove('d-none');
-                
                 try {
                     const res = await fetch(val.replace(/\/$/, '') + '/', { mode: 'cors' });
-                    if (res.ok || res.status === 200 || res.status === 401 || res.status === 403 || res.status === 404) {
+                    if (res.ok || [200, 401, 403, 404].includes(res.status)) {
                         feedback.className = 'form-text small mt-2 text-success';
                         feedback.innerHTML = '<i class="bi bi-check-circle-fill"></i> Connected successfully!';
                     } else {
@@ -359,55 +482,15 @@
                 }
             });
 
-            // Prevent '#' clicks and open config
             document.addEventListener('click', (e) => {
                 const link = e.target.closest('.login-link, .register-link');
                 if (link && link.getAttribute('href') === '#') {
                     e.preventDefault();
                     openBackendConfig();
-                    if (window.showToast) {
-                        window.showToast('Connection Required', 'Please set your Backend URL to access Login and Registration.', 'warning');
-                    }
+                    window.showToast?.('Connection Required', 'Please set your Backend URL to access Login and Registration.', 'warning');
                 }
             });
 
-            // Intersection Observer for scroll animations (reveal)
-            const revealObserver = new IntersectionObserver((entries) => {
-                entries.forEach(entry => {
-                    if (entry.isIntersecting) {
-                        entry.target.classList.add('visible');
-                        revealObserver.unobserve(entry.target);
-                    }
-                });
-            }, { threshold: 0.05 });
-            document.querySelectorAll('.reveal').forEach(el => revealObserver.observe(el));
-
-            // Animate stats counter
-            const stats = document.querySelectorAll('.stat-number');
-            const counterObserver = new IntersectionObserver((entries) => {
-                entries.forEach(entry => {
-                    if (entry.isIntersecting) {
-                        const target = entry.target;
-                        const countTo = parseInt(target.getAttribute('data-count'), 10);
-                        let current = 0;
-                        const duration = 1200;
-                        const stepTime = Math.max(Math.floor(duration / countTo), 15);
-                        const timer = setInterval(() => {
-                            current += Math.ceil(countTo / 40);
-                            if (current >= countTo) {
-                                target.innerText = countTo + (countTo === 100 ? '%' : '');
-                                clearInterval(timer);
-                            } else {
-                                target.innerText = current;
-                            }
-                        }, stepTime);
-                        counterObserver.unobserve(target);
-                    }
-                });
-            }, { threshold: 0.1 });
-            stats.forEach(stat => counterObserver.observe(stat));
-
-            // Initialize
             updateLinks();
             checkBanner();
         });

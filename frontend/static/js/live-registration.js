@@ -20,6 +20,13 @@
 
     photoInput.addEventListener("change", handlePhotoUpload);
     form.addEventListener("submit", (event) => {
+        const passwordInput = document.getElementById("passwordInput");
+        const confirmPasswordInput = document.getElementById("confirmPasswordInput");
+        if (passwordInput && confirmPasswordInput && passwordInput.value !== confirmPasswordInput.value) {
+            event.preventDefault();
+            window.showToast?.("Passwords mismatch", "Please make sure your password and confirm password fields match exactly.", "warning");
+            return;
+        }
         if (!hiddenImage.value) {
             event.preventDefault();
             window.showToast?.("Profile photo required", "Upload a clear profile photo with one visible face before creating the account.", "warning");

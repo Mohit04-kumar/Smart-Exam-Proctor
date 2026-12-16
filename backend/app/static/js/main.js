@@ -107,8 +107,10 @@
                 const formData = new FormData(form);
                 formData.set("theme", requestedTheme);
                 applyTheme(requestedTheme);
+                const actionUrl = form.getAttribute("action");
+                if (!actionUrl) return;
                 try {
-                    await fetch(form.action, {
+                    await fetch(actionUrl, {
                         method: "POST",
                         body: formData,
                     });
