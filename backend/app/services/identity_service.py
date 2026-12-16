@@ -62,10 +62,36 @@ def verify_live_identity(
     verified = bool(result.valid and comparison.get("matched"))
     confidence = float(comparison.get("confidence", 0.0) or 0.0)
     
-    if finalize:
-        liveness_confirmed = bool(challenge and result.challenge_passed and comparison.get("matched") and not result.spoof)
-    else:
-        liveness_confirmed = bool(challenge and comparison.get("matched") and not result.spoof)
+    motion_liveness = False
+    if challenge and comparison.get("matched") and not result.spoof:
+        metrics = result.metrics or {}
+        ear = metrics.get("eye_aspect_ratio")
+        pose = metrics.get("head_pose") or {}
+        yaw = float(pose.get("yaw", 0.0) or 0.0)
+        pitch = float(pose.get("pitch", 0.0) or 0.0)
+        if not finalize:
+            prev_ear_max = session.get("precheck_ear_max")
+            prev_yaw = session.get("precheck_base_yaw")
+            prev_pitch = session.get("precheck_base_pitch")
+            if ear is not None:
+                if prev_ear_max is None:
+                    session["precheck_ear_max"] = float(ear)
+                else:
+                    session["precheck_ear_max"] = max(float(prev_ear_max), float(ear))
+                    if float(prev_ear_max) - float(ear) >= 0.035:
+                        motion_liveness = True
+            if prev_yaw is None or prev_pitch is None:
+                session["precheck_base_yaw"] = yaw
+                session["precheck_base_pitch"] = pitch
+            elif abs(yaw - float(prev_yaw)) >= 3.5 or abs(pitch - float(prev_pitch)) >= 3.5:
+                motion_liveness = True
+
+    liveness_confirmed = bool(
+        challenge
+        and (result.challenge_passed or motion_liveness)
+        and comparison.get("matched")
+        and not result.spoof
+    )
     
     if liveness_confirmed:
         first_confirmation = not session.get("liveness_confirmed")
@@ -85,6 +111,9 @@ def verify_live_identity(
         session["spoof_detected"] = True
         session["spoof_detected_user_id"] = user.id
     if verified and finalize:
+        session.pop("precheck_ear_max", None)
+        session.pop("precheck_base_yaw", None)
+        session.pop("precheck_base_pitch", None)
         user.verification_status = "verified"
         user.set_pre_exam_face_encoding(face_validation_service.generate_face_encoding(frame))
         user.pre_exam_image = face_validation_service.save_live_face_image(frame, user.roll_number or user.username, prefix="preexam")
@@ -154,3 +183,6 @@ def clear_identity_session() -> None:
     session.pop("liveness_verified_user_id", None)
     session.pop("spoof_detected", None)
     session.pop("spoof_detected_user_id", None)
+    session.pop("precheck_ear_max", None)
+    session.pop("precheck_base_yaw", None)
+    session.pop("precheck_base_pitch", None)

@@ -14,7 +14,16 @@
     </aside>
     <main class="dashboard-main">
         <header class="dashboard-header">
-            <div><p class="eyebrow">Exam Report</p><h1>{{ exam.student.full_name }}</h1></div>
+            <div>
+                <p class="eyebrow">Exam Report</p>
+                <h1>
+                    {% if current_user.is_admin and exam.student %}
+                    <a class="text-primary" href="{{ url_for('admin.student_detail', user_id=exam.student.id) }}">#{{ exam.student.id }} {{ exam.student.full_name }}</a>
+                    {% else %}
+                    {{ exam.student.full_name if exam.student else 'Unknown Candidate' }}
+                    {% endif %}
+                </h1>
+            </div>
             <div class="d-flex gap-2 flex-wrap">
                 <a class="btn btn-ghost" href="{{ url_for('student.download_report', exam_id=exam.id) }}"><i class="bi bi-file-earmark-pdf"></i> PDF Report</a>
                 <a class="btn btn-primary" href="{{ url_for('index') }}"><i class="bi bi-house"></i> Dashboard</a>

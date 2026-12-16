@@ -65,3 +65,25 @@
     border-color: rgba(30, 55, 105, 0.18) !important;
     box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04) !important;
 }
+
+[data-theme="light"] .readiness-item,
+[data-theme="light"] .pro-command-card {
+    background: #f8fafc;
+}
+
+[data-theme="light"] .pro-command-card:hover {
+    background: #eef2ff;
+}
+
+[data-theme="light"] .sidebar-edge-handle {
+    background: #ffffff;
+    box-shadow: 0 10px 26px rgba(15, 23, 42, 0.12);
+}
+
+[data-theme="light"] .gp-rank-row {
+    background: #f8fafc;
+}
+
+[data-theme="light"] .gp-rank-row.is-highlight {
+    background: rgba(245, 158, 11, 0.10);
+}

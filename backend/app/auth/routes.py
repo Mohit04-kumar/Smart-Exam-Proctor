@@ -13,7 +13,7 @@ from app.services.user_service import (
     record_user_login,
     register_student,
 )
-from app.services.identity_service import clear_identity_session, enroll_live_face
+from app.services.identity_service import clear_identity_session, enroll_live_face, validate_live_face
 from app.services.audit_service import log_activity
 from app.services.email_service import (
     clear_reset_token,
@@ -87,6 +87,19 @@ def register():
 
         user = None
         try:
+            validation = validate_live_face(face_image)
+            metrics = validation.get("metrics", {})
+            if not validation.get("valid", False):
+                raise ValueError(validation.get("message", "Face validation failed."))
+            if metrics.get("face_count", 0) != 1:
+                raise ValueError("Profile photo must contain exactly one clear, visible human face.")
+            if metrics.get("blur_score", 0) < 25:
+                raise ValueError("Profile photo is too blurry. Please upload a clearer image.")
+            if metrics.get("visibility", 100) < 65:
+                raise ValueError("Face must be clearly visible in the profile photo.")
+            if metrics.get("spoof", False):
+                raise ValueError("Spoof/fake image detected. Please upload a real photo.")
+
             user = register_student(
                 full_name,
                 roll_number,
@@ -96,16 +109,6 @@ def register():
                 roll_number=roll_number,
             )
             enrollment = enroll_live_face(user, face_image, roll_number)
-            if not enrollment.get("valid", False):
-                raise ValueError(enrollment.get("message", "Face validation failed."))
-            if enrollment.get("metrics", {}).get("face_count", 0) != 1:
-                raise ValueError("Profile photo must contain exactly one clear, visible human face.")
-            if enrollment.get("metrics", {}).get("blur_score", 0) < 45:
-                raise ValueError("Profile photo is too blurry. Please upload a clearer image.")
-            if enrollment.get("metrics", {}).get("visibility", 100) < 88:
-                raise ValueError("Face must be fully visible in the profile photo.")
-            if enrollment.get("metrics", {}).get("spoof", False):
-                raise ValueError("Spoof/fake image detected. Please upload a real photo.")
         except ValueError as exc:
             if user is not None:
                 from app.extensions import db

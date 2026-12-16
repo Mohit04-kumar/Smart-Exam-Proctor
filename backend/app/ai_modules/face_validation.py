@@ -188,13 +188,15 @@ class FaceValidationService:
         visibility = self._landmark_visibility(landmarks)
         keypoints_visible = self._keypoints_visible(landmarks)
         pose_valid = self._pose_valid(analysis.get("head_pose", {}), strict_pose)
-        challenge_passed = self._challenge_passed(analysis, landmarks, challenge)
+        eye_ratio = self._eye_aspect_ratio(landmarks)
+        challenge_passed = self._challenge_passed(analysis, landmarks, challenge, eye_ratio=eye_ratio)
 
         metrics.update(
             {
                 "visibility": round(visibility * 100, 2),
                 "keypoints_visible": keypoints_visible,
                 "pose_valid": pose_valid,
+                "eye_aspect_ratio": round(eye_ratio, 4) if eye_ratio is not None else None,
             }
         )
 
@@ -319,6 +321,7 @@ class FaceValidationService:
         analysis: dict[str, Any],
         landmarks: list[Any],
         challenge: str | None,
+        eye_ratio: float | None = None,
     ) -> bool:
         if not challenge:
             return False
@@ -330,12 +333,12 @@ class FaceValidationService:
         if challenge == "look_up":
             return direction == "looking_up"
         if challenge == "blink":
-            return self._blink_detected(landmarks)
+            return self._blink_detected(landmarks, eye_ratio=eye_ratio)
         return False
 
-    def _blink_detected(self, landmarks: list[Any]) -> bool:
+    def _eye_aspect_ratio(self, landmarks: list[Any]) -> float | None:
         if len(landmarks) <= 386:
-            return False
+            return None
         try:
             left_eye_top = landmarks[159].y
             left_eye_bottom = landmarks[145].y
@@ -345,16 +348,20 @@ class FaceValidationService:
             right_eye_bottom = landmarks[374].y
             right_eye_left = landmarks[362].x
             right_eye_right = landmarks[263].x
-            
+
             left_vertical = abs(left_eye_top - left_eye_bottom)
             left_horizontal = max(abs(left_eye_right - left_eye_left), 1e-6)
             right_vertical = abs(right_eye_top - right_eye_bottom)
             right_horizontal = max(abs(right_eye_right - right_eye_left), 1e-6)
-            
+
             left_ratio = left_vertical / left_horizontal
             right_ratio = right_vertical / right_horizontal
-            avg_ratio = float(np.mean([left_ratio, right_ratio]))
-            
-            return avg_ratio < 0.28
+            return float(np.mean([left_ratio, right_ratio]))
         except (AttributeError, IndexError, ZeroDivisionError):
-            return True
+            return None
+
+    def _blink_detected(self, landmarks: list[Any], eye_ratio: float | None = None) -> bool:
+        ratio = eye_ratio if eye_ratio is not None else self._eye_aspect_ratio(landmarks)
+        if ratio is None:
+            return False
+        return ratio < 0.28

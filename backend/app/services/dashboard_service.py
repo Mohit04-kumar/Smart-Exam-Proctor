@@ -95,6 +95,7 @@ def recent_screenshots(limit: int = 200) -> list[Screenshot]:
 def serialize_log(log: CheatingLog) -> dict:
     return {
         "id": log.id,
+        "user_id": log.user_id,
         "event_type": log.event_type,
         "severity": log.severity,
         "confidence": log.confidence,
@@ -111,6 +112,7 @@ def serialize_log(log: CheatingLog) -> dict:
 def serialize_activity(item: ActivityLog) -> dict:
     return {
         "id": item.id,
+        "user_id": item.user_id,
         "activity": item.activity,
         "timestamp": item.timestamp,
         "full_name": item.user.full_name if item.user else "",

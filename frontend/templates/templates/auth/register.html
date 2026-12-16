@@ -3,20 +3,37 @@
 {% block body_class %}auth-body{% endblock %}
 
 {% block content %}
+<nav class="landing-nav" id="landingNav">
+    <a class="brand-lockup" href="{{ url_for('index') }}">
+        <span class="gp-icon-circle gp-badge-indigo" style="width: 2.35rem; height: 2.35rem; font-size: 1.05rem;"><i class="bi bi-shield-check"></i></span>
+        <span class="ms-2">Smart Exam Proctor</span>
+    </a>
+    <div class="landing-nav-links">
+        <a href="{{ url_for('index') }}#capabilities">Capabilities</a>
+        <a href="{{ url_for('index') }}#pipeline">AI Engine</a>
+        <a href="{{ url_for('index') }}#workflow">Workflow</a>
+    </div>
+    <div class="nav-actions">
+        <a class="btn btn-ghost" href="{{ url_for('index') }}"><i class="bi bi-house"></i> Home</a>
+        <a class="btn btn-primary" href="{{ url_for('auth.login') }}"><i class="bi bi-box-arrow-in-right"></i> Sign in</a>
+    </div>
+</nav>
+
 <main class="auth-shell registration-shell">
-    <section class="auth-panel glass-panel">
-        <a class="brand-lockup mb-4" href="{{ url_for('index') }}">
-            <span>Smart Exam Proctor</span>
-        </a>
-        <p class="eyebrow">Student account</p>
-        <h1>Student registration</h1>
+    <section class="auth-panel glass-panel pro-auth-card pro-enter" style="--stagger: 0;">
+        <div class="d-flex align-items-center justify-content-between gap-2 flex-wrap mb-3">
+            <span class="live-pill"><span class="live-dot" aria-hidden="true"></span> Face Enrollment</span>
+            <span class="text-secondary small fw-bold">Candidate Setup</span>
+        </div>
+        <p class="eyebrow mb-1">Student Account</p>
+        <h1>Create account</h1>
         <form method="post" class="stack-form" id="liveRegisterForm">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <input type="hidden" name="face_image" id="capturedFaceImage" required>
-            <label><span>Full name</span><input class="form-control form-control-lg" name="full_name" required></label>
-            <label><span>Enrollment number</span><input class="form-control form-control-lg" name="roll_number" autocomplete="username" required></label>
-            <label><span>Phone number</span><input class="form-control form-control-lg" name="phone_number" type="tel" inputmode="tel" autocomplete="tel" required></label>
-            <label><span>Email</span><input class="form-control form-control-lg" name="email" type="email" autocomplete="email" required></label>
+            <label><span>Full name</span><input class="form-control form-control-lg" name="full_name" placeholder="Enter your full name" required></label>
+            <label><span>Enrollment number</span><input class="form-control form-control-lg" name="roll_number" autocomplete="username" placeholder="e.g. 2303031050324" required></label>
+            <label><span>Phone number</span><input class="form-control form-control-lg" name="phone_number" type="tel" inputmode="tel" autocomplete="tel" placeholder="Enter phone number" required></label>
+            <label><span>Email</span><input class="form-control form-control-lg" name="email" type="email" autocomplete="email" placeholder="you@example.com" required></label>
             <div class="photo-upload-card" id="profilePhotoDrop">
                 <div class="photo-upload-copy">
                     <i class="bi bi-image"></i>
@@ -34,8 +51,8 @@
             <label>
                 <span>Password</span>
                 <div class="password-toggle-container">
-                    <input class="form-control form-control-lg" name="password" id="passwordInput" type="password" minlength="8" autocomplete="new-password" required>
-                    <button type="button" class="password-toggle-btn" onclick="togglePasswordVisibility('passwordInput', 'passwordEyeIcon')">
+                    <input class="form-control form-control-lg" name="password" id="passwordInput" type="password" minlength="8" autocomplete="new-password" placeholder="At least 8 characters" required>
+                    <button type="button" class="password-toggle-btn" onclick="togglePasswordVisibility('passwordInput', 'passwordEyeIcon')" aria-label="Toggle password visibility">
                         <i class="bi bi-eye" id="passwordEyeIcon"></i>
                     </button>
                 </div>
@@ -43,8 +60,8 @@
             <label>
                 <span>Confirm Password</span>
                 <div class="password-toggle-container">
-                    <input class="form-control form-control-lg" name="confirm_password" id="confirmPasswordInput" type="password" minlength="8" autocomplete="new-password" required>
-                    <button type="button" class="password-toggle-btn" onclick="togglePasswordVisibility('confirmPasswordInput', 'confirmPasswordEyeIcon')">
+                    <input class="form-control form-control-lg" name="confirm_password" id="confirmPasswordInput" type="password" minlength="8" autocomplete="new-password" placeholder="Re-enter password" required>
+                    <button type="button" class="password-toggle-btn" onclick="togglePasswordVisibility('confirmPasswordInput', 'confirmPasswordEyeIcon')" aria-label="Toggle password visibility">
                         <i class="bi bi-eye" id="confirmPasswordEyeIcon"></i>
                     </button>
                 </div>
@@ -53,23 +70,46 @@
         </form>
         <div class="auth-foot"><span>Already registered?</span><a href="{{ url_for('auth.login') }}">Sign in</a></div>
     </section>
-    <section class="auth-panel glass-panel registration-check-panel">
-        <div class="section-title">
-            <h2>Photo validation</h2>
-            <span id="faceCaptureConfidence">0%</span>
+
+    <section class="pro-enter" style="--stagger: 1;" data-tilt-stage>
+        <div class="hero-float-pill pill-top">
+            <span class="live-dot text-success" aria-hidden="true"></span>
+            <span>Real-Time AI Photo Check</span>
         </div>
-        <div class="challenge-card">
-            <i class="bi bi-person-bounding-box"></i>
-            <strong id="registerFaceGuide">Upload a clear profile photo</strong>
-            <span>One visible face, good lighting, and a sharp image are required.</span>
+
+        <div class="auth-panel glass-panel registration-check-panel pro-auth-card" data-tilt-card>
+            <div class="preview-sheen" aria-hidden="true"></div>
+            <div class="section-title">
+                <h2>AI Photo Validation</h2>
+                <span class="stream-badge is-indigo" id="faceCaptureConfidence">0%</span>
+            </div>
+            <div class="challenge-card">
+                <div class="preview-cam-reticle mb-2" style="width: 5.2rem; height: 5.2rem; margin-inline: auto;">
+                    <span class="radar-ring ring-sm" aria-hidden="true"></span>
+                    <i class="bi bi-person-bounding-box" style="font-size: 1.8rem;"></i>
+                </div>
+                <strong id="registerFaceGuide">Upload a clear profile photo</strong>
+                <span>One visible face, good lighting, and a sharp image are required.</span>
+            </div>
+            <div class="validation-grid">
+                <span id="faceRuleOne"><i class="bi bi-person"></i> One face</span>
+                <span id="faceRuleCenter"><i class="bi bi-person-bounding-box"></i> Fully visible</span>
+                <span id="faceRuleLight"><i class="bi bi-brightness-high"></i> Lighting</span>
+                <span id="faceRuleBlur"><i class="bi bi-camera"></i> Sharp image</span>
+            </div>
+            <button class="btn btn-ghost w-100" id="captureLiveFace" type="button" disabled><i class="bi bi-check2-circle"></i> Photo Validated</button>
+
+            <div class="auth-step-list">
+                <div class="auth-step-item"><span class="auth-step-num">1</span><span>Upload a front-facing portrait photo for AI quality scoring</span></div>
+                <div class="auth-step-item"><span class="auth-step-num">2</span><span>Your 128-D face encoding is encrypted before saving</span></div>
+                <div class="auth-step-item"><span class="auth-step-num">3</span><span>Sign in and launch your exam with automatic identity checks</span></div>
+            </div>
         </div>
-        <div class="validation-grid">
-            <span id="faceRuleOne"><i class="bi bi-person"></i> One face</span>
-            <span id="faceRuleCenter"><i class="bi bi-person-bounding-box"></i> Fully visible</span>
-            <span id="faceRuleLight"><i class="bi bi-brightness-high"></i> Lighting</span>
-            <span id="faceRuleBlur"><i class="bi bi-camera"></i> Sharp image</span>
+
+        <div class="hero-float-pill pill-bottom">
+            <i class="bi bi-shield-lock-fill text-primary"></i>
+            <span>Encrypted Face Encoding Storage</span>
         </div>
-        <button class="btn btn-ghost w-100" id="captureLiveFace" type="button" disabled><i class="bi bi-check2-circle"></i> Photo Validated</button>
     </section>
 </main>
 {% endblock %}

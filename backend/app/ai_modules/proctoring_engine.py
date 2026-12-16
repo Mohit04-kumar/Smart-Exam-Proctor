@@ -65,38 +65,38 @@ class ProctoringEngine:
         "multi_factor_suspicion": 3,
     }
     CONFIDENCE_FLOORS = {
-        "sustained_head_away": 0.68,
-        "sustained_gaze_away": 0.68,
+        "sustained_head_away": 0.65,
+        "sustained_gaze_away": 0.65,
         "talking_detected": 0.70,
-        "audio_noise": 0.72,
-        "mobile_phone": 0.45,
-        "book_detected": 0.70,
-        "paper_detected": 0.70,
-        "electronic_device": 0.62,
-        "multiple_person": 0.80,
-        "identity_mismatch": 0.72,
+        "audio_noise": 0.70,
+        "mobile_phone": 0.25,
+        "book_detected": 0.28,
+        "paper_detected": 0.28,
+        "electronic_device": 0.30,
+        "multiple_person": 0.75,
+        "identity_mismatch": 0.70,
     }
     TIME_THRESHOLDS = {
-        "no_face": 20.0,
-        "multiple_person": 12.0,
-        "sustained_head_away": 7.0,
-        "sustained_gaze_away": 7.0,
-        "talking_detected": 4.0,
-        "audio_noise": 4.0,
+        "no_face": 0.0,
+        "multiple_person": 0.0,
+        "sustained_head_away": 3.0,
+        "sustained_gaze_away": 3.0,
+        "talking_detected": 3.0,
+        "audio_noise": 2.5,
         "mobile_phone": 0.0,
         "book_detected": 0.0,
         "paper_detected": 0.0,
         "electronic_device": 0.0,
-        "fullscreen_exit": 4.0,
+        "fullscreen_exit": 0.0,
         "tab_switch": 0.0,
-        "page_hidden": 2.0,
-        "identity_mismatch": 18.0,
+        "page_hidden": 0.0,
+        "identity_mismatch": 2.0,
         "multi_factor_suspicion": 0.0,
     }
     SIGNAL_STALE_SECONDS = 1.8
 
     def __init__(self, cooldown_seconds: int = 12) -> None:
-        self.face_tracker = FaceTracker()
+        self.face_tracker = FaceTracker(static_image_mode=True)
         self.eye_tracker = EyeTracker()
         self.yolo_detector = YOLODetector()
         self.state: defaultdict[str, dict[str, Any]] = defaultdict(self._new_state)
@@ -129,7 +129,10 @@ class ProctoringEngine:
         }
         if face_result.get("landmarks"):
             eye_result = self.eye_tracker.analyze(
-                face_result["landmarks"], frame.shape, calibration=calibration
+                face_result["landmarks"],
+                frame.shape,
+                calibration=calibration,
+                history=state["eye_history"],
             )
             raw_events.extend(eye_result["events"])
 
@@ -173,6 +176,10 @@ class ProctoringEngine:
             },
             "eyes": eye_result,
             "objects": object_result.get("objects", []),
+            "prohibited_objects": [
+                obj for obj in object_result.get("objects", [])
+                if obj.get("label") in self.yolo_detector.SUSPICIOUS_LABELS
+            ],
             "detectors": {
                 "mediapipe": face_result.get("available", False),
                 "yolo": object_result.get("available", False),
@@ -219,6 +226,11 @@ class ProctoringEngine:
     def get_score(self, user_id: int, exam_id: int | None) -> float:
         key = f"{user_id}:{exam_id or 'none'}"
         return float(self.state[key]["score"])
+
+    def hydrate_score(self, user_id: int, exam_id: int | None, existing_score: float) -> None:
+        key = f"{user_id}:{exam_id or 'none'}"
+        state = self.state[key]
+        state["score"] = max(float(state["score"]), float(existing_score or 0.0))
 
     def reset_exam(self, user_id: int, exam_id: int | None) -> None:
         key = f"{user_id}:{exam_id or 'none'}"
@@ -549,6 +561,7 @@ class ProctoringEngine:
         return {
             "counts": Counter(),
             "recent_events": deque(maxlen=30),
+            "eye_history": deque(maxlen=20),
             "score": 0.0,
             "tab_switch_count": 0,
             "signal_started_at": {},

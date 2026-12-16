@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}My Reports | Smart Exam Proctor{% endblock %}
+
+{% block content %}
+{% set total_exams = exams|length %}
+{% set submitted = exams|selectattr('status', 'equalto', 'submitted')|list %}
+{% set avg_score = ((submitted|map(attribute='score_percent')|sum) / (submitted|length)) if submitted else 0 %}
+
+<div class="dashboard-layout pro-dashboard-shell">
+    <aside class="sidebar glass-panel">
+        <a class="sidebar-brand" href="{{ url_for('student.dashboard') }}">
+            <i class="bi bi-shield-check"></i>
+            <div>
+                <span class="d-block lh-1">Smart Proctor</span>
+                <small class="text-secondary fw-semibold" style="font-size: 0.72rem;">Candidate Node</small>
+            </div>
+        </a>
+        <nav class="sidebar-nav">
+            <a href="{{ url_for('student.dashboard') }}"><i class="bi bi-grid-1x2"></i> Overview</a>
+            <a href="{{ url_for('student.exams') }}"><i class="bi bi-journal-code"></i> Exams</a>
+            <a href="{{ url_for('student.analytics') }}"><i class="bi bi-bar-chart-line"></i> Analytics</a>
+            <a class="active" href="{{ url_for('student.reports') }}"><i class="bi bi-clock-history"></i> Reports</a>
+            <a href="{{ url_for('student.profile') }}"><i class="bi bi-person"></i> Profile</a>
+            <a href="{{ url_for('auth.logout') }}"><i class="bi bi-box-arrow-left"></i> Logout</a>
+        </nav>
+    </aside>
+
+    <main class="dashboard-main gp-shell">
+        <header class="gp-topbar pro-enter" style="--stagger: 0;">
+            <div class="gp-greeting">
+                <div class="gp-wave-badge" aria-hidden="true">📄</div>
+                <div>
+                    <span class="gp-greeting-sub">Verified Scorecards</span>
+                    <h1>Exam Reports</h1>
+                </div>
+            </div>
+            <div class="gp-topbar-pills">
+                <span class="gp-pill"><i class="bi bi-journal-check text-primary"></i> {{ total_exams }} Total</span>
+                <span class="gp-pill"><i class="bi bi-award text-success"></i> Avg {{ "%.1f"|format(avg_score) }}%</span>
+            </div>
+        </header>
+
+        <section class="gp-card pro-enter" style="--stagger: 1;">
+            <div class="gp-card-head">
+                <h2>Assessment History</h2>
+                <span>Click any session to inspect answers &amp; integrity logs</span>
+            </div>
+            <div class="table-responsive">
+                <table class="table dashboard-table align-middle">
+                    <thead>
+                        <tr>
+                            <th>Assessment</th>
+                            <th>Started (UTC)</th>
+                            <th>Status</th>
+                            <th>Score</th>
+                            <th>Risk Index</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for exam in exams %}
+                        <tr>
+                            <td><strong>{{ exam.title }}</strong></td>
+                            <td>{{ exam.started_at }}</td>
+                            <td><span class="status-pill {{ 'ok' if exam.status == 'submitted' else 'warn' }}">{{ exam.status.replace('_', ' ').title() }}</span></td>
+                            <td><strong>{{ "%.1f"|format(exam.score_percent or 0) }}%</strong> ({{ exam.correct_answers }}/{{ exam.total_questions }})</td>
+                            <td><span class="risk-pill">{{ "%.1f"|format(exam.cheating_score or 0) }}%</span></td>
+                            <td class="d-flex gap-2 flex-wrap">
+                                <a class="btn btn-sm btn-primary" href="{{ url_for('student.report', exam_id=exam.id) }}"><i class="bi bi-eye"></i> View</a>
+                                <a class="btn btn-sm btn-ghost" href="{{ url_for('student.download_report', exam_id=exam.id) }}"><i class="bi bi-file-earmark-pdf"></i> PDF</a>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr><td colspan="6" class="text-center text-secondary py-4">No exam reports yet. Launch an assessment from the Exam Catalog.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+</div>
+{% endblock %}

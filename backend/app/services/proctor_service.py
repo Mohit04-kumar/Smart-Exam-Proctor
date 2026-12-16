@@ -50,7 +50,19 @@ def _persist_proctor_events(
         confidence = float(event.get("confidence", 0.0) or 0.0)
         timestamp = utc_now()
         event_screenshot_path = None
-        if frame is not None and (warning_level >= 2 or severity in {"high", "critical"}):
+        if frame is not None and (
+            warning_level >= 2
+            or severity in {"medium", "high", "critical"}
+            or event_type in {
+                "no_face",
+                "multiple_person",
+                "mobile_phone",
+                "book_detected",
+                "paper_detected",
+                "electronic_device",
+                "identity_mismatch",
+            }
+        ):
             event_screenshot_path = save_frame_screenshot(frame, user.id, exam.id, event_type)
             screenshot_path = event_screenshot_path
             db.session.add(
@@ -116,9 +128,16 @@ def _persist_proctor_events(
 
 def process_proctor_frame(user: User, exam: Exam, payload: dict[str, Any]) -> dict[str, Any]:
     _sync_engine_config()
+    proctor_engine.hydrate_score(user.id, exam.id, float(exam.cheating_score or 0.0))
     image_data = payload.get("image")
     if not image_data:
         raise ValueError("image is required")
+
+    try:
+        tab_switch_count = int(payload.get("tab_switch_count", 0) or 0)
+        audio_noise_level = float(payload.get("audio_noise_level", 0.0) or 0.0)
+    except (TypeError, ValueError) as exc:
+        raise ValueError("Invalid numeric proctor telemetry value.") from exc
 
     frame = decode_base64_image(str(image_data))
     reference = user.get_pre_exam_face_encoding() or user.get_face_encoding()
@@ -138,8 +157,8 @@ def process_proctor_frame(user: User, exam: Exam, payload: dict[str, Any]) -> di
         exam_id=exam.id,
         fullscreen=bool(payload.get("fullscreen", True)),
         visibility_state=str(payload.get("visibility_state", "visible")),
-        tab_switch_count=int(payload.get("tab_switch_count", 0)),
-        audio_noise_level=float(payload.get("audio_noise_level", 0.0) or 0.0),
+        tab_switch_count=tab_switch_count,
+        audio_noise_level=audio_noise_level,
         reference_encoding=reference_encoding,
         calibration=calibration,
     )
@@ -164,13 +183,18 @@ def process_proctor_frame(user: User, exam: Exam, payload: dict[str, Any]) -> di
 
 def record_browser_proctor_event(user: User, exam: Exam, payload: dict[str, Any]) -> dict[str, Any]:
     _sync_engine_config()
+    proctor_engine.hydrate_score(user.id, exam.id, float(exam.cheating_score or 0.0))
     event_type = str(payload.get("event_type", "")).strip()
     metadata = payload.get("metadata") if isinstance(payload.get("metadata"), dict) else {}
+    try:
+        tab_switch_count = int(payload.get("tab_switch_count", 0) or 0)
+    except (TypeError, ValueError) as exc:
+        raise ValueError("Invalid tab_switch_count value.") from exc
     metadata = {
         **metadata,
         "fullscreen": bool(payload.get("fullscreen", False)),
         "visibility_state": str(payload.get("visibility_state", "")),
-        "tab_switch_count": int(payload.get("tab_switch_count", 0) or 0),
+        "tab_switch_count": tab_switch_count,
     }
     result = proctor_engine.record_browser_event(user.id, exam.id, event_type, metadata)
     logged_events, _screenshot_path = _persist_proctor_events(
@@ -226,4 +250,6 @@ def save_gaze_calibration(user: User, calibration: dict[str, Any]) -> None:
 
 
 def get_proctor_score(user_id: int, exam_id: int) -> float:
-    return proctor_engine.get_score(user_id, exam_id)
+    exam = db.session.get(Exam, exam_id)
+    persisted = float(exam.cheating_score or 0.0) if exam and exam.user_id == user_id else 0.0
+    return max(proctor_engine.get_score(user_id, exam_id), persisted)

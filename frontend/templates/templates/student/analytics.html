@@ -1,0 +1,164 @@
+{% extends "base.html" %}
+{% block title %}My Analytics | Smart Exam Proctor{% endblock %}
+
+{% block content %}
+{% set total_exams = exams|length %}
+{% set submitted = exams|selectattr('status', 'equalto', 'submitted')|list %}
+{% set avg_score = ((submitted|map(attribute='score_percent')|sum) / (submitted|length)) if submitted else 0 %}
+{% set best_score = (submitted|map(attribute='score_percent')|max) if submitted else 0 %}
+{% set avg_risk = ((exams|map(attribute='cheating_score')|sum) / total_exams) if total_exams else 0 %}
+
+<div class="dashboard-layout pro-dashboard-shell">
+    <aside class="sidebar glass-panel">
+        <a class="sidebar-brand" href="{{ url_for('student.dashboard') }}">
+            <i class="bi bi-shield-check"></i>
+            <div>
+                <span class="d-block lh-1">Smart Proctor</span>
+                <small class="text-secondary fw-semibold" style="font-size: 0.72rem;">Candidate Node</small>
+            </div>
+        </a>
+        <nav class="sidebar-nav">
+            <a href="{{ url_for('student.dashboard') }}"><i class="bi bi-grid-1x2"></i> Overview</a>
+            <a href="{{ url_for('student.exams') }}"><i class="bi bi-journal-code"></i> Exams</a>
+            <a class="active" href="{{ url_for('student.analytics') }}"><i class="bi bi-bar-chart-line"></i> Analytics</a>
+            <a href="{{ url_for('student.reports') }}"><i class="bi bi-clock-history"></i> Reports</a>
+            <a href="{{ url_for('student.profile') }}"><i class="bi bi-person"></i> Profile</a>
+            <a href="{{ url_for('auth.logout') }}"><i class="bi bi-box-arrow-left"></i> Logout</a>
+        </nav>
+    </aside>
+
+    <main class="dashboard-main gp-shell">
+        <header class="gp-topbar pro-enter" style="--stagger: 0;">
+            <div class="gp-greeting">
+                <div class="gp-wave-badge" aria-hidden="true">📊</div>
+                <div>
+                    <span class="gp-greeting-sub">Performance &amp; Integrity</span>
+                    <h1>Candidate Analytics</h1>
+                </div>
+            </div>
+            <div class="gp-topbar-pills">
+                <span class="gp-pill"><i class="bi bi-trophy text-warning"></i> Best {{ "%.1f"|format(best_score) }}%</span>
+                <span class="gp-pill"><i class="bi bi-shield-check text-success"></i> Avg Risk {{ "%.1f"|format(avg_risk) }}%</span>
+            </div>
+        </header>
+
+        <section class="pro-kpi-grid pro-enter" style="--stagger: 1;">
+            <article class="pro-kpi-card">
+                <div><span>Sessions</span><strong class="metric-count" data-target="{{ total_exams }}" data-decimals="0">0</strong></div>
+                <div class="pro-kpi-icon"><i class="bi bi-journal-check"></i></div>
+            </article>
+            <article class="pro-kpi-card">
+                <div><span>Average Score</span><strong class="metric-count" data-target="{{ '%.1f'|format(avg_score) }}" data-decimals="1" data-suffix="%">0%</strong></div>
+                <div class="pro-kpi-icon"><i class="bi bi-award"></i></div>
+            </article>
+            <article class="pro-kpi-card">
+                <div><span>Average Risk</span><strong class="metric-count" data-target="{{ '%.1f'|format(avg_risk) }}" data-decimals="1" data-suffix="%">0%</strong></div>
+                <div class="pro-kpi-icon"><i class="bi bi-shield-exclamation"></i></div>
+            </article>
+            <article class="pro-kpi-card">
+                <div><span>Logged Signals</span><strong class="metric-count" data-target="{{ logs|length }}" data-decimals="0">0</strong></div>
+                <div class="pro-kpi-icon"><i class="bi bi-activity"></i></div>
+            </article>
+        </section>
+
+        <section class="pro-split-grid pro-enter" style="--stagger: 2;">
+            <article class="gp-card">
+                <div class="gp-card-head">
+                    <h2>Score vs Risk Timeline</h2>
+                    <span>Across assessments</span>
+                </div>
+                <div class="gp-chart-box" style="height: 250px;">
+                    <canvas id="analyticsScoreChart"></canvas>
+                </div>
+            </article>
+            <article class="gp-card">
+                <div class="gp-card-head">
+                    <h2>Proctoring Event Breakdown</h2>
+                    <span>By event type</span>
+                </div>
+                <div class="gp-chart-box" style="height: 250px;">
+                    <canvas id="analyticsEventChart"></canvas>
+                </div>
+            </article>
+        </section>
+
+        <section class="gp-card pro-enter" style="--stagger: 3;">
+            <div class="gp-card-head">
+                <h2>Security Event Log</h2>
+                <span>{{ logs|length }} recorded</span>
+            </div>
+            <div class="log-list">
+                {% for log in logs %}
+                <div class="log-item severity-{{ log.severity }}">
+                    <div>
+                        <strong>{{ log.event_type.replace("_", " ").title() }}</strong>
+                        <p>{{ log.message }}</p>
+                        <small>{{ log.timestamp }} · Level {{ log.warning_level }} · +{{ "%.0f"|format(log.score_delta) }} risk</small>
+                    </div>
+                    <span>{{ "%.0f"|format(log.confidence * 100) }}%</span>
+                </div>
+                {% else %}
+                <p class="empty-state mb-0">No proctoring alerts recorded for your account.</p>
+                {% endfor %}
+            </div>
+        </section>
+    </main>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+    if (!window.Chart) return;
+    const series = {{ student_metrics.exam_series|tojson }};
+    const eventCounts = {{ student_metrics.event_counts|tojson }};
+    const muted = getComputedStyle(document.documentElement).getPropertyValue("--muted").trim() || "#64748b";
+    const text = getComputedStyle(document.documentElement).getPropertyValue("--text").trim() || "#0f172a";
+
+    const scoreCanvas = document.getElementById("analyticsScoreChart");
+    if (scoreCanvas) {
+        new Chart(scoreCanvas, {
+            type: "line",
+            data: {
+                labels: series.length ? series.map((r) => (r.started_at || "").slice(5, 16)) : ["No exams yet"],
+                datasets: [
+                    { label: "Score %", data: series.length ? series.map((r) => r.score_percent || 0) : [0], borderColor: "#6366f1", backgroundColor: "rgba(99,102,241,0.16)", tension: 0.35, fill: true },
+                    { label: "Risk %", data: series.length ? series.map((r) => r.cheating_score || 0) : [0], borderColor: "#ef4444", backgroundColor: "rgba(239,68,68,0.10)", tension: 0.35, fill: true }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    x: { ticks: { color: muted }, grid: { display: false } },
+                    y: { ticks: { color: muted }, suggestedMin: 0, suggestedMax: 100 }
+                },
+                plugins: { legend: { labels: { color: text } } }
+            }
+        });
+    }
+
+    const eventCanvas = document.getElementById("analyticsEventChart");
+    if (eventCanvas) {
+        const labels = Object.keys(eventCounts);
+        const values = Object.values(eventCounts);
+        new Chart(eventCanvas, {
+            type: "bar",
+            data: {
+                labels: labels.length ? labels : ["Clean"],
+                datasets: [{ label: "Count", data: values.length ? values : [0], backgroundColor: "rgba(16,185,129,0.72)", borderRadius: 999, borderSkipped: false }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    x: { ticks: { color: muted }, grid: { display: false } },
+                    y: { ticks: { color: muted }, beginAtZero: true }
+                },
+                plugins: { legend: { display: false } }
+            }
+        });
+    }
+});
+</script>
+{% endblock %}

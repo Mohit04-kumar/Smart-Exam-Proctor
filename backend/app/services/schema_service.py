@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from datetime import datetime, timedelta, timezone
 import json
 import shutil
 from pathlib import Path
@@ -110,6 +111,10 @@ SQLITE_ALTER_COLUMNS = {
         "warning_level": "INTEGER NOT NULL DEFAULT 1",
         "score_delta": "REAL NOT NULL DEFAULT 0",
     },
+    "exam_templates": {
+        "category": "TEXT NOT NULL DEFAULT 'Data Analysis'",
+        "scheduled_at": "TEXT",
+    },
     "activity_logs": {
         "confidence_score": "REAL NOT NULL DEFAULT 0",
         "remarks": "TEXT",
@@ -147,6 +152,175 @@ def ensure_schema(app: Flask) -> None:
     db.session.commit()
 
 
+DATA_ANALYSIS_EXAMS = [
+    {
+        "title": "Data Analysis & Python (Pandas / NumPy)",
+        "category": "Data Analysis",
+        "description": "Assessments on DataFrame manipulation, missing-value imputation, vectorization, and exploratory data analysis.",
+        "duration_minutes": 30,
+        "days_ahead": 2,
+        "is_active": True,
+        "questions": [
+            {
+                "id": "q1",
+                "text": "Which Pandas method summarizes count, mean, std, min, and quartiles for numerical columns?",
+                "options": ["df.info()", "df.describe()", "df.summary()", "df.profile()"],
+                "correct_answer": "df.describe()",
+            },
+            {
+                "id": "q2",
+                "text": "Which Pandas function combines two DataFrames using a SQL-style key join?",
+                "options": ["pd.merge()", "pd.stack()", "pd.pivot()", "pd.melt()"],
+                "correct_answer": "pd.merge()",
+            },
+            {
+                "id": "q3",
+                "text": "In NumPy, what does ndarray.reshape(-1, 1) produce?",
+                "options": ["A 1D flattened row", "A 2D column vector with inferred row count", "A transposed matrix", "An empty array"],
+                "correct_answer": "A 2D column vector with inferred row count",
+            },
+            {
+                "id": "q4",
+                "text": "Which approach best handles skewed numeric outliers before computing a robust center?",
+                "options": ["Use the median and IQR", "Use the arithmetic mean", "Multiply all values by 0", "Convert numeric values to strings"],
+                "correct_answer": "Use the median and IQR",
+            },
+            {
+                "id": "q5",
+                "text": "Which Pandas operation computes group-level aggregations such as average revenue per region?",
+                "options": ["df.groupby('region')['revenue'].mean()", "df.sort_values('region')", "df.drop_duplicates('region')", "df.reindex('region')"],
+                "correct_answer": "df.groupby('region')['revenue'].mean()",
+            },
+            {
+                "id": "q6",
+                "text": "What does df.isna().sum() return?",
+                "options": ["Total memory usage", "Count of missing values per column", "Correlation matrix", "Duplicate row count"],
+                "correct_answer": "Count of missing values per column",
+            },
+        ],
+    },
+    {
+        "title": "SQL, Joins & Data Warehousing",
+        "category": "SQL & Databases",
+        "description": "Covers relational joins, window functions, CTEs, star-schema modeling, and analytical query optimization.",
+        "duration_minutes": 25,
+        "days_ahead": 5,
+        "is_active": False,
+        "questions": [
+            {
+                "id": "q1",
+                "text": "Which SQL clause filters aggregated groups created by GROUP BY?",
+                "options": ["WHERE", "HAVING", "ORDER BY", "DISTINCT"],
+                "correct_answer": "HAVING",
+            },
+            {
+                "id": "q2",
+                "text": "What does a LEFT JOIN return when no match exists in the right table?",
+                "options": ["Drops the left row", "Keeps the left row with NULLs for right columns", "Raises an error", "Duplicates the entire table"],
+                "correct_answer": "Keeps the left row with NULLs for right columns",
+            },
+            {
+                "id": "q3",
+                "text": "Which window function assigns consecutive ranks without gaps for tied values?",
+                "options": ["ROW_NUMBER()", "RANK()", "DENSE_RANK()", "NTILE()"],
+                "correct_answer": "DENSE_RANK()",
+            },
+            {
+                "id": "q4",
+                "text": "In a star schema data warehouse, what does a fact table store?",
+                "options": ["User passwords", "Quantitative measurements and foreign keys to dimensions", "HTML templates", "Database backup logs"],
+                "correct_answer": "Quantitative measurements and foreign keys to dimensions",
+            },
+            {
+                "id": "q5",
+                "text": "What is the purpose of a Common Table Expression (WITH cte AS ...)?",
+                "options": ["Create permanent tables", "Structure readable, modular intermediate query results", "Disable indexes", "Encrypt columns"],
+                "correct_answer": "Structure readable, modular intermediate query results",
+            },
+        ],
+    },
+    {
+        "title": "Applied Statistics, Probability & A/B Testing",
+        "category": "Statistics & Modeling",
+        "description": "Evaluates hypothesis testing, p-values, confidence intervals, correlation vs causation, and experiment design.",
+        "duration_minutes": 30,
+        "days_ahead": 9,
+        "is_active": False,
+        "questions": [
+            {
+                "id": "q1",
+                "text": "In hypothesis testing, what does a p-value below alpha (0.05) typically indicate?",
+                "options": ["Accept the null hypothesis with 100% certainty", "Evidence against the null hypothesis at the 5% significance level", "Data has zero variance", "Sample size is too small"],
+                "correct_answer": "Evidence against the null hypothesis at the 5% significance level",
+            },
+            {
+                "id": "q2",
+                "text": "What is a Type I error in an A/B experiment?",
+                "options": ["Failing to detect a real difference", "Rejecting a true null hypothesis (false positive)", "Missing values in a CSV", "Using median instead of mode"],
+                "correct_answer": "Rejecting a true null hypothesis (false positive)",
+            },
+            {
+                "id": "q3",
+                "text": "Which metric measures the linear relationship strength between two continuous variables (-1 to +1)?",
+                "options": ["Pearson correlation coefficient (r)", "Chi-square statistic", "Log-loss", "Gini impurity"],
+                "correct_answer": "Pearson correlation coefficient (r)",
+            },
+            {
+                "id": "q4",
+                "text": "Why is randomization critical when assigning users to control and treatment groups?",
+                "options": ["It eliminates confounding bias between groups", "It shrinks the dataset", "It removes the need for metrics", "It guarantees p = 0"],
+                "correct_answer": "It eliminates confounding bias between groups",
+            },
+            {
+                "id": "q5",
+                "text": "Which distribution models the count of rare events occurring in a fixed interval?",
+                "options": ["Poisson distribution", "Uniform distribution", "Log-normal distribution", "Beta distribution"],
+                "correct_answer": "Poisson distribution",
+            },
+        ],
+    },
+    {
+        "title": "Data Visualization & BI Analytics",
+        "category": "Visualization & BI",
+        "description": "Focuses on choosing effective chart types, KPI design, cohort analysis, and executive dashboard storytelling.",
+        "duration_minutes": 20,
+        "days_ahead": 14,
+        "is_active": False,
+        "questions": [
+            {
+                "id": "q1",
+                "text": "Which chart is best suited to visualize the distribution and outliers of a continuous variable across categories?",
+                "options": ["Box plot", "Pie chart", "Stacked area chart", "Radar chart"],
+                "correct_answer": "Box plot",
+            },
+            {
+                "id": "q2",
+                "text": "When tracking monthly user retention by signup month, which analysis method is standard?",
+                "options": ["Cohort analysis heatmap", "3D pie chart", "Word cloud", "Histogram of IDs"],
+                "correct_answer": "Cohort analysis heatmap",
+            },
+            {
+                "id": "q3",
+                "text": "Why should bar charts normally start their value axis at zero?",
+                "options": ["To prevent visual exaggeration of differences", "To make labels shorter", "To hide negative values", "To speed up rendering"],
+                "correct_answer": "To prevent visual exaggeration of differences",
+            },
+            {
+                "id": "q4",
+                "text": "Which visualization shows the relationship and density between two numeric variables?",
+                "options": ["Scatter plot", "Donut chart", "Treemap", "Gauge chart"],
+                "correct_answer": "Scatter plot",
+            },
+        ],
+    },
+]
+
+
+def _future_schedule_iso(days_ahead: int) -> str:
+    target = datetime.now(timezone.utc) + timedelta(days=days_ahead)
+    return target.replace(hour=10, minute=0, second=0, microsecond=0).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
 def seed_default_data(app: Flask) -> None:
     if User.query.filter_by(username=app.config["DEFAULT_ADMIN_USERNAME"]).first() is None:
         admin = User(
@@ -178,16 +352,42 @@ def seed_default_data(app: Flask) -> None:
         student.set_password(app.config["DEFAULT_STUDENT_PASSWORD"])
         db.session.add(student)
 
-    if ExamTemplate.query.count() == 0:
-        template = ExamTemplate(
-            title="AI Proctored Aptitude Assessment",
-            description="Baseline aptitude exam used for the demo proctoring workflow.",
-            duration_seconds=30 * 60,
-            questions_json=json.dumps(DEFAULT_QUESTIONS),
-            is_active=True,
-            created_at=utc_now(),
-        )
-        db.session.add(template)
+    now_utc = datetime.now(timezone.utc)
+    has_active_template = ExamTemplate.query.filter_by(is_active=True).first() is not None
+    for idx, spec in enumerate(DATA_ANALYSIS_EXAMS):
+        existing = ExamTemplate.query.filter_by(title=spec["title"]).first()
+        if existing is None:
+            make_active = bool(spec.get("is_active")) and not has_active_template
+            template = ExamTemplate(
+                title=spec["title"],
+                category=spec["category"],
+                description=spec["description"],
+                scheduled_at=_future_schedule_iso(spec["days_ahead"]),
+                duration_seconds=spec["duration_minutes"] * 60,
+                questions_json=json.dumps(spec["questions"]),
+                is_active=make_active,
+                created_at=utc_now(),
+            )
+            db.session.add(template)
+            if make_active:
+                has_active_template = True
+
+    # Ensure existing templates carry a future scheduled date for realistic exam calendar UX
+    for idx, template in enumerate(ExamTemplate.query.order_by(ExamTemplate.id.asc()).all(), start=1):
+        needs_future = not template.scheduled_at
+        if template.scheduled_at:
+            try:
+                parsed = datetime.fromisoformat(template.scheduled_at.replace("Z", "+00:00"))
+                if parsed.tzinfo is None:
+                    parsed = parsed.replace(tzinfo=timezone.utc)
+                if parsed <= now_utc:
+                    needs_future = True
+            except ValueError:
+                needs_future = True
+        if needs_future:
+            template.scheduled_at = _future_schedule_iso(idx * 2)
+        if not template.category:
+            template.category = "Data Analysis"
 
     db.session.commit()
 

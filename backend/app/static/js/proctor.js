@@ -47,6 +47,7 @@ class ProctorClient {
         this.mediaStream = null;
         this.lastSecurityEventAt = {};
         this.fullscreenGraceTimer = null;
+        this.awaitingFullscreenRearm = false;
     }
 
     prepare() {
@@ -61,8 +62,8 @@ class ProctorClient {
             }, 1000);
         }
         if (this.config.autoStart) {
-            this.launchStatus.textContent = "Preparing secure exam environment";
-            window.setTimeout(() => this.startSecureExam(), 300);
+            this.launchStatus.textContent = "Click Start Secure Exam to begin";
+            window.setTimeout(() => this.startSecureExam({ silentFullscreenFail: true }), 300);
         }
     }
 
@@ -113,6 +114,11 @@ class ProctorClient {
         document.addEventListener("fullscreenchange", () => {
             if (!this.started || this.submitting) return;
             window.clearTimeout(this.fullscreenGraceTimer);
+            if (document.fullscreenElement) {
+                this.awaitingFullscreenRearm = false;
+                return;
+            }
+            if (this.awaitingFullscreenRearm) return;
             if (!document.fullscreenElement) {
                 this.handleSecurityViolation(
                     "fullscreen_exit",
@@ -124,7 +130,7 @@ class ProctorClient {
         });
 
         window.addEventListener("focus", () => {
-            if (!this.started || this.submitting || this.paused) return;
+            if (!this.started || this.submitting || this.paused || this.awaitingFullscreenRearm) return;
             if (!document.fullscreenElement) {
                 this.handleSecurityViolation(
                     "fullscreen_exit",
@@ -141,7 +147,7 @@ class ProctorClient {
         });
     }
 
-    async startSecureExam() {
+    async startSecureExam(options = {}) {
         if (this.started) return;
         this.launchButton.disabled = true;
         this.launchStatus.textContent = "Requesting fullscreen";
@@ -149,8 +155,12 @@ class ProctorClient {
         const fullscreenOk = await this.requestFullscreen();
         if (!fullscreenOk) {
             this.launchButton.disabled = false;
-            this.launchStatus.textContent = "Fullscreen is required";
-            window.showToast?.("Fullscreen required", "Use Start Secure Exam to enter fullscreen and begin monitoring.", "warning");
+            this.launchStatus.textContent = options.silentFullscreenFail
+                ? "Click Start Secure Exam to enter fullscreen"
+                : "Fullscreen is required";
+            if (!options.silentFullscreenFail) {
+                window.showToast?.("Fullscreen required", "Use Start Secure Exam to enter fullscreen and begin monitoring.", "warning");
+            }
             return;
         }
 
@@ -305,12 +315,12 @@ class ProctorClient {
 
     async captureAndAnalyze() {
         if (!this.started || !this.video.videoWidth || this.submitting) return;
-        const width = 480;
-        const height = Math.round((this.video.videoHeight / this.video.videoWidth) * width) || 360;
+        const width = 640;
+        const height = Math.round((this.video.videoHeight / this.video.videoWidth) * width) || 480;
         this.canvas.width = width;
         this.canvas.height = height;
         this.canvas.getContext("2d").drawImage(this.video, 0, 0, width, height);
-        const image = this.canvas.toDataURL("image/jpeg", 0.65);
+        const image = this.canvas.toDataURL("image/jpeg", 0.78);
 
         try {
             const response = await window.secureFetch(this.config.frameUrl, {
@@ -346,7 +356,12 @@ class ProctorClient {
         this.headSignal.textContent = String(face.head_direction || "unknown").replaceAll("_", " ");
         this.eyeSignal.textContent = String(eyes.gaze_direction || "unknown").replaceAll("_", " ");
         this.audioSignal.textContent = `${Math.round((audio.noise_level || 0) * 100)}%`;
-        this.objectSignal.textContent = Array.isArray(result.objects) ? String(result.objects.length) : "0";
+        const prohibited = Array.isArray(result.prohibited_objects)
+            ? result.prohibited_objects
+            : (Array.isArray(result.objects) ? result.objects.filter((o) => o.label !== "person") : []);
+        this.objectSignal.textContent = prohibited.length
+            ? `${prohibited.length} (${prohibited[0].label})`
+            : "0";
         this.identitySignal.textContent = identity.verified === true ? "Verified" : identity.verified === false ? "Mismatch" : "Learning";
         this.detectorStatus.textContent = result.detectors?.yolo ? "Active" : "AI partial";
 
@@ -401,7 +416,7 @@ class ProctorClient {
             if (this.violationSeconds <= 0) {
                 window.clearInterval(this.violationInterval);
                 this.resumeButton.disabled = false;
-                this.resumeAfterViolation();
+                this.resumeAfterViolation(true);
             }
         }, 1000);
     }
@@ -410,14 +425,43 @@ class ProctorClient {
         this.violationCountdown.textContent = String(Math.max(0, this.violationSeconds));
     }
 
-    async resumeAfterViolation() {
+    armFullscreenOnNextGesture() {
+        if (this.awaitingFullscreenRearm) return;
+        this.awaitingFullscreenRearm = true;
+        const rearm = async () => {
+            if (this.submitting || document.fullscreenElement) {
+                this.awaitingFullscreenRearm = false;
+                return;
+            }
+            const ok = await this.requestFullscreen();
+            if (ok) {
+                this.awaitingFullscreenRearm = false;
+                document.removeEventListener("pointerdown", rearm, true);
+                document.removeEventListener("keydown", rearm, true);
+            }
+        };
+        document.addEventListener("pointerdown", rearm, true);
+        document.addEventListener("keydown", rearm, true);
+    }
+
+    async resumeAfterViolation(autoFromCountdown = false) {
         if (this.violationSeconds > 0 || this.submitting) return;
         this.resumeButton.disabled = true;
         const fullscreenOk = await this.requestFullscreen();
-        if (!fullscreenOk || document.visibilityState !== "visible") {
+        if (!fullscreenOk && !autoFromCountdown) {
             this.resumeButton.disabled = false;
             window.showToast?.("Secure mode required", "Return to fullscreen to resume the exam.", "warning");
             return;
+        }
+        if (document.visibilityState !== "visible") {
+            this.resumeButton.disabled = false;
+            return;
+        }
+        if (!fullscreenOk && autoFromCountdown) {
+            // Browser blocked timer-initiated fullscreen; return directly to exam and re-enter fullscreen on next gesture
+            this.armFullscreenOnNextGesture();
+        } else {
+            this.awaitingFullscreenRearm = false;
         }
         this.paused = false;
         this.violationSeconds = 0;
@@ -498,7 +542,7 @@ class ProctorClient {
     }
 
     addWarning(message, type, severity, confidence, warningLevel = 1, scoreDelta = 0) {
-        this.warnings.unshift({
+        const entry = {
             message,
             type,
             severity,
@@ -506,19 +550,35 @@ class ProctorClient {
             warningLevel,
             scoreDelta,
             time: new Date().toLocaleTimeString()
-        });
+        };
+        this.warnings.unshift(entry);
         this.warnings = this.warnings.slice(0, 20);
         this.warningCount.textContent = `${this.warnings.length} events`;
-        this.warningList.innerHTML = this.warnings.map((warning) => `
-            <div class="log-item severity-${window.escapeHtml(warning.severity)}">
+
+        const emptyNode = this.warningList.querySelector(".empty-state");
+        if (emptyNode) emptyNode.remove();
+
+        const prevScrollTop = this.warningList.scrollTop;
+        const prevScrollHeight = this.warningList.scrollHeight;
+        const itemHtml = `
+            <div class="log-item severity-${window.escapeHtml(entry.severity)}">
                 <div>
-                    <strong>${window.escapeHtml(String(warning.type).replaceAll("_", " "))}</strong>
-                    <p>${window.escapeHtml(warning.message)}</p>
-                    <small>${window.escapeHtml(warning.time)} | Level ${Number(warning.warningLevel || 1)} | +${Number(warning.scoreDelta || 0).toFixed(0)}</small>
+                    <strong>${window.escapeHtml(String(entry.type).replaceAll("_", " "))}</strong>
+                    <p>${window.escapeHtml(entry.message)}</p>
+                    <small>${window.escapeHtml(entry.time)} | Level ${Number(entry.warningLevel || 1)} | +${Number(entry.scoreDelta || 0).toFixed(0)}</small>
                 </div>
-                <span>${warning.confidence}%</span>
+                <span>${entry.confidence}%</span>
             </div>
-        `).join("");
+        `;
+        this.warningList.insertAdjacentHTML("afterbegin", itemHtml);
+        while (this.warningList.children.length > 20) {
+            this.warningList.lastElementChild?.remove();
+        }
+        if (prevScrollTop > 8) {
+            const addedHeight = this.warningList.scrollHeight - prevScrollHeight;
+            this.warningList.scrollTop = prevScrollTop + Math.max(0, addedHeight);
+        }
+
         if (Number(warningLevel || 1) >= 2) {
             this.seriousWarningCount += 1;
         }
@@ -553,21 +613,24 @@ class ProctorClient {
         }
         if (!autoSubmit && !window.confirm("Submit your exam now?")) return;
         this.submitting = true;
-        window.clearInterval(this.captureInterval);
-        window.clearInterval(this.timerInterval);
-        window.clearInterval(this.violationInterval);
-        window.clearInterval(this.healthInterval);
-        localStorage.removeItem(`exam_answers_${this.config.examId}`);
         try {
             const response = await window.secureFetch(this.config.submitUrl, {
                 method: "POST",
                 body: JSON.stringify({ exam_id: this.config.examId, answers: window.examController.getAnswers() })
             });
-            const payload = await response.json();
-            window.location.href = payload.redirect || this.config.reportUrl;
+            const payload = await response.json().catch(() => ({}));
+            if (!response.ok || !payload.redirect) {
+                throw new Error(payload.error || payload.message || "Please try submitting again.");
+            }
+            window.clearInterval(this.captureInterval);
+            window.clearInterval(this.timerInterval);
+            window.clearInterval(this.violationInterval);
+            window.clearInterval(this.healthInterval);
+            localStorage.removeItem(`exam_answers_${this.config.examId}`);
+            window.location.href = payload.redirect;
         } catch (error) {
             this.submitting = false;
-            window.showToast?.("Submit failed", "Please try submitting again.", "danger");
+            window.showToast?.("Submit failed", error.message || "Please try submitting again.", "danger");
         }
     }
 }

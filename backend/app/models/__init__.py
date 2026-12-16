@@ -49,7 +49,10 @@ class User(UserMixin, db.Model):
     verification_token_hash = db.Column(db.String(255), nullable=True)
     verification_token_expires = db.Column(db.String(32), nullable=True)
 
-    exams = db.relationship("Exam", back_populates="student", lazy="dynamic")
+    exams = db.relationship("Exam", back_populates="student", lazy="dynamic", cascade="all, delete-orphan")
+    cheating_logs = db.relationship("CheatingLog", back_populates="user", lazy="dynamic", cascade="all, delete-orphan")
+    screenshots = db.relationship("Screenshot", back_populates="user", lazy="dynamic", cascade="all, delete-orphan")
+    activity_logs = db.relationship("ActivityLog", back_populates="user", lazy="dynamic", cascade="all, delete-orphan")
 
     @property
     def is_active(self) -> bool:  # type: ignore[override]
@@ -101,6 +104,8 @@ class ExamTemplate(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     title = db.Column(db.String(180), nullable=False)
     description = db.Column(db.Text, nullable=True)
+    category = db.Column(db.String(80), nullable=False, default="Data Analysis")
+    scheduled_at = db.Column(db.String(32), nullable=True)
     duration_seconds = db.Column(db.Integer, nullable=False, default=1800)
     questions_json = db.Column(db.Text, nullable=False, default="[]")
     is_active = db.Column(db.Boolean, nullable=False, default=True)
@@ -164,7 +169,7 @@ class CheatingLog(db.Model):
     warning_level = db.Column(db.Integer, nullable=False, default=1)
     score_delta = db.Column(db.Float, nullable=False, default=0)
 
-    user = db.relationship("User", lazy="joined")
+    user = db.relationship("User", back_populates="cheating_logs", lazy="joined")
     exam = db.relationship("Exam", back_populates="logs")
 
     def metadata_dict(self) -> dict[str, Any]:
@@ -181,7 +186,7 @@ class Screenshot(db.Model):
     reason = db.Column(db.String(120), nullable=False)
     timestamp = db.Column(db.String(32), nullable=False, default=utc_now)
 
-    user = db.relationship("User", lazy="joined")
+    user = db.relationship("User", back_populates="screenshots", lazy="joined")
     exam = db.relationship("Exam", lazy="joined")
 
 
@@ -197,7 +202,7 @@ class ActivityLog(db.Model):
     confidence_score = db.Column(db.Float, nullable=False, default=0)
     remarks = db.Column(db.Text, nullable=True)
 
-    user = db.relationship("User", lazy="joined")
+    user = db.relationship("User", back_populates="activity_logs", lazy="joined")
     exam = db.relationship("Exam", lazy="joined")
 
     def metadata_dict(self) -> dict[str, Any]:

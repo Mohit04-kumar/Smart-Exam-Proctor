@@ -1,0 +1,213 @@
+{% extends "base.html" %}
+{% block title %}Student #{{ student.id }} — {{ student.full_name }} | Smart Exam Proctor{% endblock %}
+
+{% block content %}
+<div class="dashboard-layout pro-dashboard-shell">
+    <aside class="sidebar glass-panel">
+        <a class="sidebar-brand" href="{{ url_for('admin.dashboard') }}">
+            <i class="bi bi-shield-lock"></i>
+            <div>
+                <span class="d-block lh-1">Smart Proctor</span>
+                <small class="text-secondary fw-semibold" style="font-size: 0.72rem;">Admin Node</small>
+            </div>
+        </a>
+        <nav class="sidebar-nav">
+            <a href="{{ url_for('admin.dashboard') }}"><i class="bi bi-grid-1x2"></i> Overview</a>
+            <a class="active" href="{{ url_for('admin.students') }}"><i class="bi bi-people"></i> Students</a>
+            <a href="{{ url_for('admin.exams') }}"><i class="bi bi-journal-plus"></i> Exams</a>
+            <a href="{{ url_for('admin.logs') }}"><i class="bi bi-activity"></i> Logs</a>
+            <a href="{{ url_for('admin.snapshots') }}"><i class="bi bi-images"></i> Snapshots</a>
+            <a href="{{ url_for('admin.activity') }}"><i class="bi bi-list-check"></i> Audit</a>
+            <a href="{{ url_for('auth.logout') }}"><i class="bi bi-box-arrow-left"></i> Logout</a>
+        </nav>
+    </aside>
+
+    <main class="dashboard-main gp-shell">
+        <header class="gp-topbar pro-enter" style="--stagger: 0;">
+            <div class="gp-greeting">
+                <div class="gp-wave-badge" aria-hidden="true">🎓</div>
+                <div>
+                    <span class="gp-greeting-sub">Student ID #{{ student.id }} · Roll {{ student.roll_number or student.username }}</span>
+                    <h1>{{ student.full_name }}</h1>
+                </div>
+            </div>
+            <div class="gp-topbar-pills">
+                <span class="status-pill {{ 'ok' if student.status == 'active' else 'warn' }}">{{ student.status.title() }}</span>
+                <span class="status-pill {{ 'ok' if student.verification_status == 'verified' else 'warn' }}">{{ student.verification_status.replace('_', ' ').title() }}</span>
+                {% if student.status == 'active' %}
+                <form method="post" action="{{ url_for('admin.suspend_student', user_id=student.id) }}" class="d-inline">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button class="btn btn-sm btn-ghost" type="submit"><i class="bi bi-pause-circle"></i> Suspend</button>
+                </form>
+                {% else %}
+                <form method="post" action="{{ url_for('admin.activate_student', user_id=student.id) }}" class="d-inline">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button class="btn btn-sm btn-primary" type="submit"><i class="bi bi-check-circle"></i> Activate</button>
+                </form>
+                {% endif %}
+                <a class="btn btn-sm btn-ghost" href="{{ url_for('admin.students') }}"><i class="bi bi-arrow-left"></i> All Students</a>
+            </div>
+        </header>
+
+        <section class="pro-kpi-grid pro-enter" style="--stagger: 1;">
+            <article class="pro-kpi-card">
+                <div><span>Student ID</span><strong>#{{ student.id }}</strong></div>
+                <div class="pro-kpi-icon"><i class="bi bi-person-badge"></i></div>
+            </article>
+            <article class="pro-kpi-card">
+                <div><span>Exams Taken</span><strong class="metric-count" data-target="{{ exams|length }}" data-decimals="0">0</strong></div>
+                <div class="pro-kpi-icon"><i class="bi bi-journal-check"></i></div>
+            </article>
+            <article class="pro-kpi-card">
+                <div><span>Average Score</span><strong class="metric-count" data-target="{{ avg_score }}" data-decimals="1" data-suffix="%">0%</strong></div>
+                <div class="pro-kpi-icon"><i class="bi bi-award"></i></div>
+            </article>
+            <article class="pro-kpi-card">
+                <div><span>Max Integrity Risk</span><strong class="metric-count" data-target="{{ max_risk }}" data-decimals="1" data-suffix="%">0%</strong></div>
+                <div class="pro-kpi-icon"><i class="bi bi-shield-exclamation"></i></div>
+            </article>
+        </section>
+
+        <section class="pro-split-grid pro-enter" style="--stagger: 2;">
+            <article class="gp-card">
+                <div class="gp-card-head">
+                    <h2>Identity &amp; Verification Proofs</h2>
+                    <span>Registered &amp; Pre-Exam Captures</span>
+                </div>
+                <div class="d-flex gap-3 flex-wrap align-items-start">
+                    <div class="text-center">
+                        <small class="d-block text-secondary fw-bold mb-1">Registered Profile</small>
+                        {% if student.profile_image %}
+                            {% set p_url = student.profile_image if student.profile_image.startswith('http') else url_for('static', filename=student.profile_image|static_path) %}
+                            <img src="{{ p_url }}" alt="Profile photo" style="width: 7.5rem; height: 7.5rem; object-fit: cover; border-radius: 16px; border: 1px solid var(--border);">
+                        {% else %}
+                            <div class="avatar-placeholder" style="width: 7.5rem; height: 7.5rem; border-radius: 16px;"><i class="bi bi-person"></i></div>
+                        {% endif %}
+                    </div>
+                    <div class="text-center">
+                        <small class="d-block text-secondary fw-bold mb-1">Latest Pre-Exam Photo</small>
+                        {% if student.pre_exam_image %}
+                            {% set pre_url = student.pre_exam_image if student.pre_exam_image.startswith('http') else url_for('static', filename=student.pre_exam_image|static_path) %}
+                            <img src="{{ pre_url }}" alt="Pre-exam capture" style="width: 7.5rem; height: 7.5rem; object-fit: cover; border-radius: 16px; border: 1px solid var(--border);">
+                        {% else %}
+                            <div class="avatar-placeholder" style="width: 7.5rem; height: 7.5rem; border-radius: 16px;"><i class="bi bi-camera"></i></div>
+                        {% endif %}
+                    </div>
+                    <div class="small" style="min-width: 14rem; flex: 1;">
+                        <div><strong>Email:</strong> {{ student.email or '-' }}</div>
+                        <div class="mt-1"><strong>Phone:</strong> {{ student.phone_number or '-' }}</div>
+                        <div class="mt-1"><strong>Roll / Username:</strong> {{ student.roll_number or student.username }}</div>
+                        <div class="mt-1"><strong>Total Warnings:</strong> {{ student.warning_count or 0 }}</div>
+                        <div class="mt-1"><strong>Created:</strong> {{ student.created_at }}</div>
+                        <div class="mt-1"><strong>Last Login:</strong> {{ student.last_login_at or 'Never' }}</div>
+                    </div>
+                </div>
+            </article>
+
+            <article class="gp-card">
+                <div class="gp-card-head">
+                    <h2>Exam History</h2>
+                    <span>{{ exams|length }} attempt{{ '' if exams|length == 1 else 's' }}</span>
+                </div>
+                <div class="report-list">
+                    {% for exam in exams %}
+                    <div class="report-row">
+                        <div>
+                            <strong>{{ exam.title }}</strong>
+                            <small>{{ exam.started_at }} · {{ exam.status.replace('_', ' ').title() }} · Score {{ "%.1f"|format(exam.score_percent or 0) }}% · Risk {{ "%.1f"|format(exam.cheating_score or 0) }}%</small>
+                        </div>
+                        <div class="d-flex gap-2">
+                            <a class="btn btn-sm btn-primary" href="{{ url_for('student.report', exam_id=exam.id) }}">Report</a>
+                            <a class="btn btn-sm btn-ghost" href="{{ url_for('student.download_report', exam_id=exam.id) }}">PDF</a>
+                        </div>
+                    </div>
+                    {% else %}
+                    <p class="empty-state mb-0">No exams taken by this student yet.</p>
+                    {% endfor %}
+                </div>
+            </article>
+        </section>
+
+        <section class="gp-card pro-enter" style="--stagger: 3;">
+            <div class="gp-card-head">
+                <h2>Captured Evidence Proofs (Screenshots)</h2>
+                <span>{{ screenshots|length }} snapshot{{ '' if screenshots|length == 1 else 's' }}</span>
+            </div>
+            <div class="snapshot-grid">
+                {% for shot in screenshots %}
+                {% set shot_url = shot.path if shot.path and shot.path.startswith('http') else url_for('static', filename=shot.path|static_path) %}
+                <article class="snapshot-card">
+                    <img src="{{ shot_url }}" alt="Evidence snapshot">
+                    <div>
+                        <strong>{{ shot.reason.replace('_', ' ').title() }}</strong>
+                        <small>Exam #{{ shot.exam_id or '-' }} · {{ shot.timestamp }}</small>
+                        <div class="snapshot-actions">
+                            <a class="btn btn-ghost btn-sm" href="{{ shot_url }}" target="_blank" rel="noopener"><i class="bi bi-eye"></i> Open</a>
+                            <form method="post" action="{{ url_for('admin.delete_snapshot', screenshot_id=shot.id) }}" onsubmit="return confirm('Delete this snapshot evidence?');">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button class="btn btn-ghost btn-sm" type="submit"><i class="bi bi-trash"></i> Delete</button>
+                            </form>
+                        </div>
+                    </div>
+                </article>
+                {% else %}
+                <p class="empty-state mb-0">No violation screenshots captured for this student.</p>
+                {% endfor %}
+            </div>
+        </section>
+
+        <section class="pro-split-grid pro-enter" style="--stagger: 4;">
+            <article class="gp-card">
+                <div class="gp-card-head">
+                    <h2>Proctoring Violation Logs</h2>
+                    <span>{{ logs|length }} incidents</span>
+                </div>
+                <div class="log-list">
+                    {% for log in logs %}
+                    <div class="log-item severity-{{ log.severity }}">
+                        <div>
+                            <strong>{{ log.event_type.replace('_', ' ').title() }}</strong>
+                            <p>{{ log.message }}</p>
+                            <small>
+                                {{ log.timestamp }} · Level {{ log.warning_level }} · +{{ "%.0f"|format(log.score_delta) }} risk
+                                {% if log.screenshot_path %}
+                                {% set log_shot_url = log.screenshot_path if log.screenshot_path.startswith('http') else url_for('static', filename=log.screenshot_path|static_path) %}
+                                · <a class="text-primary fw-bold" href="{{ log_shot_url }}" target="_blank" rel="noopener">View Proof</a>
+                                {% endif %}
+                            </small>
+                        </div>
+                        <span>{{ "%.0f"|format(log.confidence * 100) }}%</span>
+                    </div>
+                    {% else %}
+                    <p class="empty-state mb-0">No proctoring violations recorded.</p>
+                    {% endfor %}
+                </div>
+            </article>
+
+            <article class="gp-card">
+                <div class="gp-card-head">
+                    <h2>Full Activity Audit Trail</h2>
+                    <span>{{ activity|length }} events</span>
+                </div>
+                <div class="table-responsive" style="max-height: 28rem; overflow: auto;">
+                    <table class="table dashboard-table align-middle">
+                        <thead><tr><th>Activity</th><th>Exam</th><th>Remarks</th><th>Timestamp</th></tr></thead>
+                        <tbody>
+                            {% for item in activity %}
+                            <tr>
+                                <td><strong>{{ item.activity.replace('_', ' ').title() }}</strong></td>
+                                <td>{{ item.exam_id or '-' }}</td>
+                                <td>{{ item.remarks or '-' }}</td>
+                                <td><small>{{ item.timestamp }}</small></td>
+                            </tr>
+                            {% else %}
+                            <tr><td colspan="4" class="text-center text-secondary">No activity records.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </article>
+        </section>
+    </main>
+</div>
+{% endblock %}

@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% block title %}Exam Catalog | Smart Exam Proctor{% endblock %}
+
+{% block content %}
+<div class="dashboard-layout pro-dashboard-shell">
+    <aside class="sidebar glass-panel">
+        <a class="sidebar-brand" href="{{ url_for('student.dashboard') }}">
+            <i class="bi bi-shield-check"></i>
+            <div>
+                <span class="d-block lh-1">Smart Proctor</span>
+                <small class="text-secondary fw-semibold" style="font-size: 0.72rem;">Candidate Node</small>
+            </div>
+        </a>
+        <nav class="sidebar-nav">
+            <a href="{{ url_for('student.dashboard') }}"><i class="bi bi-grid-1x2"></i> Overview</a>
+            <a class="active" href="{{ url_for('student.exams') }}"><i class="bi bi-journal-code"></i> Exams</a>
+            <a href="{{ url_for('student.analytics') }}"><i class="bi bi-bar-chart-line"></i> Analytics</a>
+            <a href="{{ url_for('student.reports') }}"><i class="bi bi-clock-history"></i> Reports</a>
+            <a href="{{ url_for('student.profile') }}"><i class="bi bi-person"></i> Profile</a>
+            <a href="{{ url_for('auth.logout') }}"><i class="bi bi-box-arrow-left"></i> Logout</a>
+        </nav>
+    </aside>
+
+    <main class="dashboard-main gp-shell">
+        <header class="gp-topbar pro-enter" style="--stagger: 0;">
+            <div class="gp-greeting">
+                <div class="gp-wave-badge" aria-hidden="true">📚</div>
+                <div>
+                    <span class="gp-greeting-sub">Scheduled Assessments</span>
+                    <h1>Exam Catalog</h1>
+                </div>
+            </div>
+            <div class="gp-topbar-pills">
+                <a class="gp-pill" href="{{ url_for('student.exams', category='all') }}">
+                    <i class="bi bi-layers text-primary"></i>
+                    <span>All ({{ all_templates|length }})</span>
+                </a>
+                {% for cat in categories %}
+                <a class="gp-pill {{ 'border-primary text-primary' if selected_category == cat else '' }}" href="{{ url_for('student.exams', category=cat) }}">
+                    <span>{{ cat }}</span>
+                </a>
+                {% endfor %}
+            </div>
+        </header>
+
+        <section class="landing-capabilities-grid pro-enter" style="--stagger: 1;">
+            {% for template in templates %}
+            {% set badge_classes = ['gp-badge-indigo', 'gp-badge-purple', 'gp-badge-green', 'gp-badge-orange'] %}
+            <article class="gp-card d-flex flex-column justify-content-between gap-3">
+                <div>
+                    <div class="d-flex align-items-center justify-content-between gap-2 mb-3">
+                        <div class="gp-icon-circle {{ badge_classes[loop.index0 % 4] }}" style="width: 2.75rem; height: 2.75rem; font-size: 1.15rem;">
+                            <i class="bi bi-journal-check"></i>
+                        </div>
+                        <span class="status-pill {{ 'ok' if template.is_active else 'warn' }}">
+                            {{ 'Active Now' if template.is_active else 'Scheduled' }}
+                        </span>
+                    </div>
+                    <p class="eyebrow mb-1">{{ template.category or 'Data Analysis' }}</p>
+                    <h2 class="h5 fw-bold mb-2">{{ template.title }}</h2>
+                    <p class="text-secondary small mb-3">{{ template.description or 'Proctored online assessment with camera, mic, and fullscreen monitoring.' }}</p>
+                    <div class="launch-meta">
+                        <span><i class="bi bi-calendar-event"></i> {{ template.scheduled_at[:10] if template.scheduled_at else 'Upcoming' }}</span>
+                        <span><i class="bi bi-clock"></i> {{ template.duration_seconds // 60 }} mins</span>
+                        <span><i class="bi bi-question-circle"></i> {{ template.questions()|length }} Qs</span>
+                    </div>
+                </div>
+                <button
+                    class="btn btn-primary w-100 start-exam-trigger"
+                    {% if template.id == active_template.id %}id="startExamPrecheck"{% endif %}
+                    type="button"
+                    data-template-id="{{ template.id }}"
+                    data-precheck-url="{{ url_for('student.exam_precheck') }}"
+                    data-start-url="{{ url_for('student.start_exam') }}"
+                >
+                    <i class="bi bi-play-fill"></i> Start Exam
+                </button>
+            </article>
+            {% else %}
+            <div class="gp-card"><p class="empty-state mb-0">No assessments found in this category.</p></div>
+            {% endfor %}
+        </section>
+    </main>
+</div>
+
+<section class="precheck-screen" id="examPrecheckOverlay" aria-labelledby="examPrecheckTitle" hidden>
+    <div class="secure-dialog precheck-dialog">
+        <div class="secure-dialog-icon"><i class="bi bi-shield-lock"></i></div>
+        <p class="eyebrow">Secure exam launch</p>
+        <h2 id="examPrecheckTitle">Preparing secure exam environment</h2>
+        <p id="examPrecheckMessage">Checking camera</p>
+        <video id="examPrecheckVideo" autoplay playsinline muted hidden></video>
+        <canvas id="examPrecheckCanvas" hidden></canvas>
+        <div class="precheck-status-list">
+            <span id="precheckCamera"><i class="bi bi-camera-video"></i> Checking Camera</span>
+            <span id="precheckMicrophone"><i class="bi bi-mic"></i> Checking Microphone</span>
+            <span id="precheckFullscreen"><i class="bi bi-fullscreen"></i> Activating Fullscreen</span>
+            <span id="precheckIdentity"><i class="bi bi-person-check"></i> Verifying Identity</span>
+            <span id="precheckLiveness"><i class="bi bi-lightning-charge"></i> Confirming Liveness</span>
+        </div>
+        <small id="examPrecheckDetail">This usually takes a few seconds.</small>
+    </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/exam-precheck.js') }}"></script>
+{% endblock %}

@@ -28,6 +28,7 @@ class EyeTracker:
         landmarks: list[Any],
         frame_shape: tuple[int, int, int],
         calibration: dict[str, Any] | None = None,
+        history: deque[str] | None = None,
     ) -> dict[str, Any]:
         if not landmarks:
             return {
@@ -71,9 +72,10 @@ class EyeTracker:
         else:
             direction = "center"
 
-        self.history.append(direction)
-        away_count = sum(1 for value in self.history if value != "center")
-        away_probability = round((away_count / max(len(self.history), 1)) * 100, 2)
+        active_history = history if history is not None else self.history
+        active_history.append(direction)
+        away_count = sum(1 for value in active_history if value != "center")
+        away_probability = round((away_count / max(len(active_history), 1)) * 100, 2)
         events = []
         if direction != "center" and not blink:
             events.append(
@@ -84,7 +86,7 @@ class EyeTracker:
                     "message": f"Candidate gaze appears {direction.replace('_', ' ')}.",
                 }
             )
-        if away_probability >= 55 and len(self.history) >= 10:
+        if away_probability >= 55 and len(active_history) >= 10:
             events.append(
                 {
                     "event_type": "frequent_eye_away",

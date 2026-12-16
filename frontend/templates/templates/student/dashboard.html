@@ -2,77 +2,319 @@
 {% block title %}Student Dashboard | Smart Exam Proctor{% endblock %}
 
 {% block content %}
-<div class="dashboard-layout student-dashboard-clean">
+{% set total_exams = exams|length %}
+{% set submitted_exams = exams|selectattr('status', 'equalto', 'submitted')|list %}
+{% set sorted_exams = submitted_exams|sort(attribute='score_percent', reverse=True) %}
+{% set avg_score = ((submitted_exams|map(attribute='score_percent')|sum) / (submitted_exams|length)) if submitted_exams else 0 %}
+{% set best_score = (submitted_exams|map(attribute='score_percent')|max) if submitted_exams else 0 %}
+{% set avg_risk = ((exams|map(attribute='cheating_score')|sum) / total_exams) if total_exams else 0 %}
+{% set name_parts = (current_user.full_name or 'Student').split() %}
+{% set initials = (name_parts[0][0] ~ (name_parts[1][0] if name_parts|length > 1 else ''))|upper %}
+
+<div class="dashboard-layout student-dashboard-clean pro-dashboard-shell">
     <aside class="sidebar glass-panel">
-        <a class="sidebar-brand" href="{{ url_for('student.dashboard') }}"><i class="bi bi-shield-check"></i><span>Exam Portal</span></a>
+        <a class="sidebar-brand" href="{{ url_for('student.dashboard') }}">
+            <i class="bi bi-shield-check"></i>
+            <div>
+                <span class="d-block lh-1">Smart Proctor</span>
+                <small class="text-secondary fw-semibold" style="font-size: 0.72rem;">Candidate Node</small>
+            </div>
+        </a>
         <nav class="sidebar-nav">
-            <a class="active" href="{{ url_for('student.dashboard') }}"><i class="bi bi-grid"></i> Dashboard</a>
+            <a class="active" href="{{ url_for('student.dashboard') }}"><i class="bi bi-grid-1x2"></i> Overview</a>
+            <a href="{{ url_for('student.exams') }}"><i class="bi bi-journal-code"></i> Exams</a>
+            <a href="{{ url_for('student.analytics') }}"><i class="bi bi-bar-chart-line"></i> Analytics</a>
+            <a href="{{ url_for('student.reports') }}"><i class="bi bi-clock-history"></i> Reports</a>
             <a href="{{ url_for('student.profile') }}"><i class="bi bi-person"></i> Profile</a>
-            <a href="#history"><i class="bi bi-clock-history"></i> Reports</a>
+            <a href="{{ url_for('auth.logout') }}"><i class="bi bi-box-arrow-left"></i> Logout</a>
         </nav>
-        <a class="sidebar-logout" href="{{ url_for('auth.logout') }}"><i class="bi bi-box-arrow-left"></i> Logout</a>
+        <div class="sidebar-promo-card">
+            <div class="sidebar-promo-icon"><i class="bi bi-shield-lock"></i></div>
+            <strong>AI Proctor Ready</strong>
+            <small>One-click camera, mic &amp; identity launch</small>
+            <button type="button" class="sidebar-promo-btn" onclick="document.getElementById('startExamPrecheck')?.click()">
+                <i class="bi bi-play-fill"></i> Launch Assessment
+            </button>
+        </div>
     </aside>
 
-    <main class="dashboard-main">
-        <header class="dashboard-header clean-dashboard-header">
-            <div>
-                <p class="eyebrow">Candidate portal</p>
-                <h1>Welcome, {{ current_user.full_name }}</h1>
-                <p class="muted-paragraph">Start your assessment when you are ready. Security checks run automatically in one flow.</p>
-            </div>
-            <a class="user-chip" href="{{ url_for('student.profile') }}" aria-label="Profile">
-                {% if current_user.profile_image %}
-                  {% if current_user.profile_image.startswith('http') %}
-                  <img src="{{ current_user.profile_image }}" alt="{{ current_user.full_name }}">
-                  {% else %}
-                  <img src="{{ url_for('static', filename=current_user.profile_image|static_path) }}" alt="{{ current_user.full_name }}">
-                  {% endif %}
-                {% else %}
-                <i class="bi bi-person-circle" aria-hidden="true"></i>
-                {% endif %}
-                <span>{{ current_user.roll_number or current_user.username }}</span>
-            </a>
-        </header>
-
-        <section class="exam-launch panel-block clean-exam-card">
-            <div>
-                <p class="eyebrow">Active exam</p>
-                <h2>{{ exam_template.title }}</h2>
-                <p>{{ exam_template.description or "Camera, microphone, fullscreen, identity, and liveness checks run automatically before the exam opens." }}</p>
-                <div class="launch-meta">
-                    <span><i class="bi bi-clock"></i> {{ duration_minutes }} minutes</span>
-                    <span><i class="bi bi-question-circle"></i> {{ exam_template.questions()|length }} questions</span>
-                    <span><i class="bi bi-camera-video"></i> Camera and mic</span>
-                    <span><i class="bi bi-person-check"></i> Face match</span>
+    <main class="dashboard-main gp-shell">
+        <header class="gp-topbar pro-enter" style="--stagger: 0;">
+            <div class="gp-greeting">
+                <div class="gp-wave-badge" aria-hidden="true">👋</div>
+                <div>
+                    <span class="gp-greeting-sub">Hello, {{ current_user.full_name }}</span>
+                    <h1>Welcome Back</h1>
                 </div>
             </div>
-            <div class="launch-actions">
-                <button
-                    class="btn btn-primary btn-lg"
-                    id="startExamPrecheck"
-                    type="button"
-                    data-precheck-url="{{ url_for('student.exam_precheck') }}"
-                    data-start-url="{{ url_for('student.start_exam') }}"
-                >
-                    <i class="bi bi-play-fill"></i> Start Exam
-                </button>
+            <div class="gp-topbar-pills">
+                <span class="gp-pill">
+                    <i class="bi bi-journal-bookmark text-primary"></i>
+                    <span>{{ exam_template.title }}</span>
+                </span>
+                <span class="gp-pill">
+                    <i class="bi bi-fire text-warning"></i>
+                    <span>{{ total_exams }} attempt{{ '' if total_exams == 1 else 's' }}</span>
+                </span>
+                <a class="gp-pill gp-bell-pill" href="#recent-activities" aria-label="Security alerts">
+                    <i class="bi bi-bell"></i>
+                    {% if logs|length > 0 %}
+                    <span class="gp-bell-count">{{ logs|length }}</span>
+                    {% endif %}
+                </a>
+                <a class="gp-pill gp-user-pill" href="{{ url_for('student.profile') }}" aria-label="Profile">
+                    {% if current_user.profile_image %}
+                      {% if current_user.profile_image.startswith('http') %}
+                      <img src="{{ current_user.profile_image }}" alt="{{ current_user.full_name }}">
+                      {% else %}
+                      <img src="{{ url_for('static', filename=current_user.profile_image|static_path) }}" alt="{{ current_user.full_name }}">
+                      {% endif %}
+                    {% else %}
+                    <span class="gp-avatar-fallback">{{ initials }}</span>
+                    {% endif %}
+                    <span class="gp-user-meta">
+                        <strong>{{ current_user.full_name }}</strong>
+                        <small>Online</small>
+                    </span>
+                </a>
+                <a class="gp-pill gp-bell-pill" href="{{ url_for('auth.logout') }}" aria-label="Logout" title="Logout">
+                    <i class="bi bi-box-arrow-right"></i>
+                </a>
+            </div>
+        </header>
+
+        <section class="gp-feature-grid pro-enter" style="--stagger: 1;">
+            <button
+                class="gp-feature-card"
+                id="startExamPrecheck"
+                type="button"
+                data-precheck-url="{{ url_for('student.exam_precheck') }}"
+                data-start-url="{{ url_for('student.start_exam') }}"
+            >
+                <div class="gp-icon-circle gp-badge-orange"><i class="bi bi-broadcast"></i></div>
+                <div>
+                    <strong>Start Exam</strong>
+                    <span>{{ duration_minutes }} mins · Live Proctored</span>
+                </div>
+            </button>
+
+            <a class="gp-feature-card" href="{{ url_for('student.exams') }}">
+                <div class="gp-icon-circle gp-badge-indigo"><i class="bi bi-journal-code"></i></div>
+                <div>
+                    <strong>Exam Catalog</strong>
+                    <span>{{ exam_templates|length }} Scheduled Assessments</span>
+                </div>
+            </a>
+
+            <a class="gp-feature-card" href="{{ url_for('student.reports') }}">
+                <div class="gp-icon-circle gp-badge-purple"><i class="bi bi-lightning-charge-fill"></i></div>
+                <div>
+                    <strong>Exam Reports</strong>
+                    <span>{{ total_exams }} Recorded Session{{ '' if total_exams == 1 else 's' }}</span>
+                </div>
+            </a>
+
+            <a class="gp-feature-card" href="{{ url_for('student.analytics') }}">
+                <div class="gp-icon-circle gp-badge-green"><i class="bi bi-graph-up-arrow"></i></div>
+                <div>
+                    <strong>Analytics</strong>
+                    <span>Score &amp; Integrity Trends</span>
+                </div>
+            </a>
+        </section>
+
+        <section class="gp-main-split pro-enter" id="analytics" style="--stagger: 2;">
+            <div class="gp-left-stack">
+                <article class="gp-card">
+                    <div class="gp-card-head">
+                        <h2>Assessment Output</h2>
+                        <span>{{ 'Last ' ~ (student_metrics.exam_series|length) ~ ' sessions' if student_metrics.exam_series else 'Weekly readiness baseline' }}</span>
+                    </div>
+                    <div class="gp-chart-box">
+                        <canvas id="studentScoreChart"></canvas>
+                    </div>
+                </article>
+
+                <div class="gp-stat-pair">
+                    <article class="gp-stat-card">
+                        <i class="bi bi-circle gp-stat-icon text-warning"></i>
+                        <div>
+                            <strong class="metric-count" data-target="{{ '%.0f'|format(best_score) }}" data-decimals="0" data-suffix="%">0%</strong>
+                            <span>Best Score</span>
+                        </div>
+                    </article>
+                    <article class="gp-stat-card">
+                        <i class="bi bi-bullseye gp-stat-icon text-success"></i>
+                        <div>
+                            <strong class="metric-count" data-target="{{ '%.0f'|format(avg_score) }}" data-decimals="0" data-suffix="%">0%</strong>
+                            <span>Average Accuracy · Risk {{ '%.0f'|format(avg_risk) }}%</span>
+                        </div>
+                    </article>
+                </div>
+            </div>
+
+            <aside class="gp-card d-flex flex-column justify-content-between" id="history">
+                <div>
+                    <div class="gp-card-head">
+                        <h2>Session Standings</h2>
+                        <a href="#history"><i class="bi bi-chevron-right"></i></a>
+                    </div>
+
+                    {% if sorted_exams|length >= 3 %}
+                    <div class="gp-podium">
+                        <div class="gp-podium-slot is-second">
+                            <div class="gp-podium-avatar">
+                                #2
+                                <span class="gp-rank-badge gp-rank-2">2</span>
+                            </div>
+                            <strong>{{ sorted_exams[1].title[:14] }}</strong>
+                            <small>{{ "%.0f"|format(sorted_exams[1].score_percent or 0) }}% score</small>
+                        </div>
+                        <div class="gp-podium-slot is-first">
+                            <div class="gp-podium-avatar">
+                                <i class="bi bi-award-fill gp-crown" aria-hidden="true"></i>
+                                #1
+                                <span class="gp-rank-badge gp-rank-1">1</span>
+                            </div>
+                            <strong>{{ sorted_exams[0].title[:14] }}</strong>
+                            <small>{{ "%.0f"|format(sorted_exams[0].score_percent or 0) }}% score</small>
+                        </div>
+                        <div class="gp-podium-slot is-third">
+                            <div class="gp-podium-avatar">
+                                #3
+                                <span class="gp-rank-badge gp-rank-3">3</span>
+                            </div>
+                            <strong>{{ sorted_exams[2].title[:14] }}</strong>
+                            <small>{{ "%.0f"|format(sorted_exams[2].score_percent or 0) }}% score</small>
+                        </div>
+                    </div>
+                    {% else %}
+                    <div class="gp-podium">
+                        <div class="gp-podium-slot is-second">
+                            <div class="gp-podium-avatar">
+                                <i class="bi bi-envelope-check"></i>
+                                <span class="gp-rank-badge gp-rank-2">2</span>
+                            </div>
+                            <strong>Email</strong>
+                            <small>{{ 'Verified' if current_user.email_verified else 'Pending' }}</small>
+                        </div>
+                        <div class="gp-podium-slot is-first">
+                            <div class="gp-podium-avatar">
+                                <i class="bi bi-trophy-fill gp-crown" aria-hidden="true"></i>
+                                <i class="bi bi-person-badge"></i>
+                                <span class="gp-rank-badge gp-rank-1">1</span>
+                            </div>
+                            <strong>Identity</strong>
+                            <small>{{ 'Registered' if current_user.profile_image or current_user.face_encoding_json else 'Needed' }}</small>
+                        </div>
+                        <div class="gp-podium-slot is-third">
+                            <div class="gp-podium-avatar">
+                                <i class="bi bi-shield-check"></i>
+                                <span class="gp-rank-badge gp-rank-3">3</span>
+                            </div>
+                            <strong>Standing</strong>
+                            <small>Active</small>
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    <div class="gp-rank-list">
+                        {% for exam in exams[:4] %}
+                        <a class="gp-rank-row {{ 'is-highlight' if loop.first else '' }}" href="{{ url_for('student.report', exam_id=exam.id) }}">
+                            <div class="gp-rank-left">
+                                <span class="gp-rank-num">{{ loop.index }}</span>
+                                <span class="gp-rank-mini-avatar"><i class="bi bi-file-earmark-text"></i></span>
+                                <strong>{{ exam.title }}</strong>
+                            </div>
+                            <span class="gp-rank-score">{{ "%.0f"|format(exam.score_percent or 0) }}% · {{ exam.status.replace("_", " ").title() }}</span>
+                        </a>
+                        {% else %}
+                        <div class="gp-rank-row is-highlight">
+                            <div class="gp-rank-left">
+                                <span class="gp-rank-num">1</span>
+                                <span class="gp-rank-mini-avatar">{{ initials }}</span>
+                                <strong>{{ current_user.full_name }} (You)</strong>
+                            </div>
+                            <span class="gp-rank-score">Ready to start</span>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+                <a class="gp-card-footer-link" href="{{ url_for('student.exams') }}">Browse All Upcoming Exams <i class="bi bi-chevron-right"></i></a>
+            </aside>
+        </section>
+
+        <section class="pro-enter" style="--stagger: 3;">
+            <div class="gp-section-title">
+                <h2>Upcoming Scheduled Assessments</h2>
+                <a class="small fw-bold text-secondary" href="{{ url_for('student.exams') }}">View Exam Catalog <i class="bi bi-chevron-right"></i></a>
+            </div>
+            <div class="gp-activity-grid">
+                {% for tpl in exam_templates[:4] %}
+                {% set tint_classes = ['gp-soft-indigo', 'gp-soft-purple', 'gp-soft-green', 'gp-soft-orange'] %}
+                <a class="gp-activity-card" href="{{ url_for('student.exams', category=tpl.category or 'Data Analysis') }}">
+                    <div class="gp-activity-icon {{ tint_classes[loop.index0 % 4] }}">
+                        <i class="bi bi-calendar-event"></i>
+                    </div>
+                    <div style="min-width: 0;">
+                        <strong>{{ tpl.title }}</strong>
+                        <small>{{ tpl.category or 'Data Analysis' }} · {{ tpl.scheduled_at[:10] if tpl.scheduled_at else 'Scheduled' }}</small>
+                    </div>
+                </a>
+                {% endfor %}
             </div>
         </section>
 
-        <section class="panel-block" id="history">
-            <div class="section-title"><h2>Previous reports</h2><span>Your latest exam attempts</span></div>
-            <div class="report-list compact-history">
-                {% for exam in exams %}
-                <a class="report-row" href="{{ url_for('student.report', exam_id=exam.id) }}">
-                    <div>
-                        <strong>{{ exam.title }}</strong>
-                        <small>{{ exam.started_at }} - {{ exam.status.replace("_", " ").title() }}</small>
+        <section class="pro-enter" id="recent-activities" style="--stagger: 3;">
+            <div class="gp-section-title">
+                <h2>Recent Activities</h2>
+                <span class="text-secondary small fw-semibold">{{ logs|length }} proctoring event{{ '' if logs|length == 1 else 's' }}</span>
+            </div>
+            <div class="gp-activity-grid">
+                {% if logs %}
+                    {% for log in logs[:4] %}
+                    {% set tint_classes = ['gp-soft-green', 'gp-soft-purple', 'gp-soft-indigo', 'gp-soft-orange'] %}
+                    <div class="gp-activity-card">
+                        <div class="gp-activity-icon {{ tint_classes[loop.index0 % 4] }}">
+                            <i class="bi bi-{{ 'shield-exclamation' if log.severity in ['high', 'critical'] else 'activity' }}"></i>
+                        </div>
+                        <div style="min-width: 0;">
+                            <strong>{{ log.event_type.replace("_", " ").title() }}</strong>
+                            <small>{{ log.timestamp }} · {{ log.severity.title() }}</small>
+                        </div>
                     </div>
-                    <span>{{ "%.1f"|format(exam.score_percent) }}%</span>
-                </a>
+                    {% endfor %}
+                {% elif exams %}
+                    {% for exam in exams[:4] %}
+                    {% set tint_classes = ['gp-soft-green', 'gp-soft-purple', 'gp-soft-indigo', 'gp-soft-orange'] %}
+                    <a class="gp-activity-card" href="{{ url_for('student.report', exam_id=exam.id) }}">
+                        <div class="gp-activity-icon {{ tint_classes[loop.index0 % 4] }}">
+                            <i class="bi bi-journal-check"></i>
+                        </div>
+                        <div style="min-width: 0;">
+                            <strong>{{ exam.title }}</strong>
+                            <small>{{ exam.started_at }} · {{ "%.0f"|format(exam.score_percent or 0) }}%</small>
+                        </div>
+                    </a>
+                    {% endfor %}
                 {% else %}
-                <p class="empty-state">No reports yet. Your completed exams will appear here.</p>
-                {% endfor %}
+                    <div class="gp-activity-card">
+                        <div class="gp-activity-icon gp-soft-green"><i class="bi bi-person-check"></i></div>
+                        <div><strong>Account Active</strong><small>Profile ready for assessment</small></div>
+                    </div>
+                    <div class="gp-activity-card">
+                        <div class="gp-activity-icon gp-soft-purple"><i class="bi bi-lightning-charge"></i></div>
+                        <div><strong>Quick Launch</strong><small>Click Start Exam above</small></div>
+                    </div>
+                    <div class="gp-activity-card">
+                        <div class="gp-activity-icon gp-soft-indigo"><i class="bi bi-camera-video"></i></div>
+                        <div><strong>Auto Proctoring</strong><small>Runs camera &amp; mic check</small></div>
+                    </div>
+                    <div class="gp-activity-card">
+                        <div class="gp-activity-icon gp-soft-orange"><i class="bi bi-file-earmark-bar-graph"></i></div>
+                        <div><strong>Instant Reports</strong><small>PDF &amp; analytics after submit</small></div>
+                    </div>
+                {% endif %}
             </div>
         </section>
     </main>
@@ -99,5 +341,84 @@
 {% endblock %}
 
 {% block scripts %}
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+    const canvas = document.getElementById("studentScoreChart");
+    if (!canvas || !window.Chart) return;
+    const rawSeries = {{ student_metrics.exam_series|tojson }};
+    const hasRealData = Array.isArray(rawSeries) && rawSeries.length > 0;
+    const labels = hasRealData
+        ? rawSeries.map((row) => (row.started_at || "").slice(5, 16))
+        : ["Sat", "Sun", "Mon", "Tue", "Wed", "Thu", "Fri"];
+    const barValues = hasRealData
+        ? rawSeries.map((row) => Math.max(8, Number(row.score_percent || 0)))
+        : [68, 45, 76, 38, 64, 52, 72];
+    const lineValues = hasRealData
+        ? rawSeries.map((row) => Number(row.score_percent || 0))
+        : [64, 52, 76, 48, 70, 56, 74];
+
+    const peakValue = Math.max(...barValues);
+    const peakIndex = barValues.indexOf(peakValue);
+    const ctx = canvas.getContext("2d");
+    const peakGradient = ctx.createLinearGradient(0, 0, 0, 220);
+    peakGradient.addColorStop(0, "#6366f1");
+    peakGradient.addColorStop(1, "rgba(99, 102, 241, 0.28)");
+
+    const mutedBar = document.documentElement.dataset.theme === "dark"
+        ? "rgba(148, 163, 184, 0.16)"
+        : "rgba(99, 102, 241, 0.11)";
+    const mutedTick = getComputedStyle(document.documentElement).getPropertyValue("--muted").trim() || "#64748b";
+
+    new Chart(ctx, {
+        data: {
+            labels,
+            datasets: [
+                {
+                    type: "bar",
+                    label: hasRealData ? "Score %" : "Target Baseline",
+                    data: barValues,
+                    backgroundColor: barValues.map((_, idx) => (idx === peakIndex ? peakGradient : mutedBar)),
+                    borderRadius: 999,
+                    borderSkipped: false,
+                    barPercentage: 0.48,
+                    categoryPercentage: 0.78,
+                    order: 2
+                },
+                {
+                    type: "line",
+                    label: hasRealData ? "Trend" : "Readiness",
+                    data: lineValues,
+                    borderColor: "#6366f1",
+                    borderWidth: 2.2,
+                    tension: 0.44,
+                    fill: false,
+                    pointRadius: lineValues.map((_, idx) => (idx === peakIndex ? 5 : 0)),
+                    pointBackgroundColor: "#4f46e5",
+                    pointBorderColor: "#ffffff",
+                    pointBorderWidth: 2,
+                    order: 1
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+                x: {
+                    grid: { display: false },
+                    border: { display: false },
+                    ticks: { color: mutedTick, font: { weight: "700" } }
+                },
+                y: {
+                    display: false,
+                    suggestedMin: 0,
+                    suggestedMax: 105
+                }
+            }
+        }
+    });
+});
+</script>
 <script src="{{ url_for('static', filename='js/exam-precheck.js') }}"></script>
 {% endblock %}

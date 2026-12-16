@@ -10,6 +10,7 @@ from app.services.email_service import send_verification_email
 from app.services.exam_service import (
     create_exam,
     get_active_template,
+    get_all_exam_templates,
     get_exam_by_id,
     get_exam_for_student,
     grade_answers,
@@ -130,6 +131,7 @@ def _wants_json() -> bool:
 @student_required
 def dashboard():
     template = get_active_template()
+    templates = get_all_exam_templates()
     dashboard_context = get_student_dashboard_context(
         current_user.id,
         device_ready=session.get("device_check_passed", False),
@@ -137,9 +139,46 @@ def dashboard():
     return render_template(
         "student/dashboard.html",
         exam_template=template,
+        exam_templates=templates,
         duration_minutes=template.duration_seconds // 60,
         **dashboard_context,
     )
+
+
+@student_bp.route("/student/exams")
+@student_required
+def exams():
+    templates = get_all_exam_templates()
+    active_template = get_active_template()
+    selected_category = request.args.get("category", "all").strip()
+    categories = sorted({(t.category or "Data Analysis") for t in templates})
+    filtered = (
+        templates
+        if selected_category == "all"
+        else [t for t in templates if (t.category or "Data Analysis") == selected_category]
+    )
+    return render_template(
+        "student/exams.html",
+        templates=filtered,
+        all_templates=templates,
+        active_template=active_template,
+        categories=categories,
+        selected_category=selected_category,
+    )
+
+
+@student_bp.route("/student/reports")
+@student_required
+def reports():
+    dashboard_context = get_student_dashboard_context(current_user.id)
+    return render_template("student/reports.html", **dashboard_context)
+
+
+@student_bp.route("/student/analytics")
+@student_required
+def analytics():
+    dashboard_context = get_student_dashboard_context(current_user.id)
+    return render_template("student/analytics.html", **dashboard_context)
 
 
 @student_bp.route("/student/profile", methods=["GET", "POST"])
@@ -249,10 +288,17 @@ def start_exam():
             return jsonify(readiness), 400
         flash(START_BLOCKED_MESSAGE, "warning")
         return redirect(url_for("student.dashboard"))
+    payload = request.get_json(silent=True) or request.form
+    raw_template_id = payload.get("template_id") if hasattr(payload, "get") else None
+    try:
+        template_id = int(raw_template_id) if raw_template_id else None
+    except (TypeError, ValueError):
+        template_id = None
     exam = create_exam(
         current_user,
         browser_info=request.headers.get("User-Agent", ""),
         device_check_passed=True,
+        template_id=template_id,
     )
     log_activity(
         current_user.id,

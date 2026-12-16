@@ -7,7 +7,7 @@ from flask_login import current_user
 
 from ..ai_modules.webcam import local_camera_stream
 from ..extensions import db
-from ..models import Screenshot
+from ..models import ActivityLog, CheatingLog, Exam, Screenshot, User
 from ..services.audit_service import log_activity
 from ..services.dashboard_service import (
     candidate_summary,
@@ -53,6 +53,35 @@ def students():
     return render_template("admin/students.html", candidates=candidate_summary())
 
 
+@admin_bp.route("/admin/students/<int:user_id>")
+@admin_required
+def student_detail(user_id: int):
+    student = db.session.get(User, user_id)
+    if not student or student.role != "student":
+        flash("Student not found.", "danger")
+        return redirect(url_for("admin.students"))
+
+    exams = Exam.query.filter_by(user_id=student.id).order_by(Exam.started_at.desc()).all()
+    logs = CheatingLog.query.filter_by(user_id=student.id).order_by(CheatingLog.timestamp.desc()).all()
+    screenshots = Screenshot.query.filter_by(user_id=student.id).order_by(Screenshot.timestamp.desc()).all()
+    activity = ActivityLog.query.filter_by(user_id=student.id).order_by(ActivityLog.timestamp.desc()).limit(150).all()
+
+    submitted = [e for e in exams if e.status == "submitted"]
+    avg_score = sum(float(e.score_percent or 0) for e in submitted) / len(submitted) if submitted else 0.0
+    max_risk = max((float(e.cheating_score or 0) for e in exams), default=0.0)
+
+    return render_template(
+        "admin/student_detail.html",
+        student=student,
+        exams=exams,
+        logs=logs,
+        screenshots=screenshots,
+        activity=activity,
+        avg_score=round(avg_score, 1),
+        max_risk=round(max_risk, 1),
+    )
+
+
 @admin_bp.route("/admin/students/<int:user_id>/suspend", methods=["POST"])
 @admin_required
 def suspend_student(user_id: int):
@@ -94,7 +123,7 @@ def delete_student(user_id: int):
 def exams():
     if request.method == "POST":
         try:
-            title, description, duration_minutes, questions, is_active = parse_exam_template_form(
+            title, description, category, scheduled_at, duration_minutes, questions, is_active = parse_exam_template_form(
                 request.form,
                 request.files,
             )
@@ -108,6 +137,8 @@ def exams():
         template = create_exam_template(
             title=title,
             description=description,
+            category=category,
+            scheduled_at=scheduled_at,
             duration_minutes=duration_minutes,
             questions=questions,
             is_active=is_active,
@@ -130,7 +161,7 @@ def edit_exam(template_id: int):
 
     if request.method == "POST":
         try:
-            title, description, duration_minutes, questions, is_active = parse_exam_template_form(
+            title, description, category, scheduled_at, duration_minutes, questions, is_active = parse_exam_template_form(
                 request.form,
                 request.files,
                 default_questions_json=template.questions_json or "[]",
@@ -146,6 +177,8 @@ def edit_exam(template_id: int):
             template=template,
             title=title,
             description=description,
+            category=category,
+            scheduled_at=scheduled_at,
             duration_minutes=duration_minutes,
             questions=questions,
             is_active=is_active,

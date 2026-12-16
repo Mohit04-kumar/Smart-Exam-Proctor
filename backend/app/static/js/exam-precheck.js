@@ -1,5 +1,6 @@
 (function () {
-    const button = document.getElementById("startExamPrecheck");
+    const triggers = Array.from(document.querySelectorAll("#startExamPrecheck, .start-exam-trigger"));
+    const primaryButton = document.getElementById("startExamPrecheck") || triggers[0] || null;
     const overlay = document.getElementById("examPrecheckOverlay");
     const title = document.getElementById("examPrecheckTitle");
     const message = document.getElementById("examPrecheckMessage");
@@ -14,15 +15,22 @@
         liveness: document.getElementById("precheckLiveness")
     };
 
-    if (!button || !overlay || !video || !canvas) return;
+    if (!triggers.length || !overlay || !video || !canvas) return;
 
     const blockedMessage = "Unable to start exam. Please ensure camera, microphone, and identity verification are successful.";
     let stream = null;
+    let activeButton = primaryButton;
 
-    button.addEventListener("click", runUnifiedPrecheck);
+    triggers.forEach((btn) => {
+        btn.addEventListener("click", () => {
+            activeButton = btn;
+            runUnifiedPrecheck(btn);
+        });
+    });
 
-    async function runUnifiedPrecheck() {
-        button.disabled = true;
+    async function runUnifiedPrecheck(button = activeButton) {
+        if (!button) return;
+        triggers.forEach((b) => { b.disabled = true; });
         overlay.hidden = false;
         resetStatuses();
 
@@ -39,29 +47,36 @@
             setCopy("Preparing secure exam environment", "Activating fullscreen", "Your browser may ask for fullscreen permission.");
             const fullscreenActive = await requestFullscreen();
             setStatus("fullscreen", fullscreenActive);
-            if (!fullscreenActive) throw new Error(blockedMessage);
+            if (!fullscreenActive) throw new Error("Fullscreen permission was blocked. Please click Start Exam and allow fullscreen.");
 
             setCopy("Preparing secure exam environment", "Checking camera and microphone", "Allow both permissions when the browser asks.");
-            stream = await navigator.mediaDevices.getUserMedia({
-                video: { width: { ideal: 960 }, height: { ideal: 720 }, facingMode: "user" },
-                audio: true
-            });
+            try {
+                stream = await navigator.mediaDevices.getUserMedia({
+                    video: { width: { ideal: 960 }, height: { ideal: 720 }, facingMode: "user" },
+                    audio: true
+                });
+            } catch (mediaErr) {
+                throw new Error("Camera or microphone permission was denied. Allow access and try again.");
+            }
             const cameraOk = stream.getVideoTracks().some((track) => track.readyState === "live");
             const microphoneOk = stream.getAudioTracks().some((track) => track.readyState === "live");
             setStatus("camera", cameraOk);
             setStatus("microphone", microphoneOk);
-            if (!cameraOk || !microphoneOk) throw new Error(blockedMessage);
+            if (!cameraOk || !microphoneOk) throw new Error("Active camera and microphone tracks are required.");
             video.srcObject = stream;
+            video.hidden = false;
             await waitForVideo();
+            await requestFullscreen();
 
-            // Explicit 1.2s camera warm-up and auto-exposure stabilization delay
-            setCopy("Preparing secure exam environment", "Stabilizing camera feed...", "Adjusting auto-exposure and lighting balance.");
-            await sleep(1200);
+            // Camera warm-up and auto-exposure stabilization delay
+            setCopy("Preparing secure exam environment", "Stabilizing camera feed...", "Center your face in the preview frame.");
+            await sleep(900);
 
-            setCopy("Preparing secure exam environment", "Verifying identity", "Keep your face visible and blink once naturally.");
+            setCopy("Preparing secure exam environment", "Verifying identity & liveness", "Look at the camera and blink naturally or turn your head slightly.");
             await verifyIdentityAndLiveness();
 
-            setCopy("Preparing secure exam environment", "Confirming liveness", "Finalizing secure exam session.");
+            setCopy("Preparing secure exam environment", "Confirming environment", "Finalizing secure exam session.");
+            await requestFullscreen();
             const precheck = await window.secureFetch(button.dataset.precheckUrl, {
                 method: "POST",
                 headers: { "Accept": "application/json" },
@@ -73,22 +88,31 @@
                     tab_focused: document.visibilityState === "visible" && document.hasFocus()
                 })
             });
-            const readiness = await precheck.json();
+            const readiness = await precheck.json().catch(() => ({}));
             if (!precheck.ok || !readiness.ready) throw new Error(readiness.message || blockedMessage);
 
             setCopy("Preparing secure exam environment", "Starting exam", "Secure monitoring will continue on the exam screen.");
+            const startBody = button.dataset.templateId
+                ? JSON.stringify({ template_id: Number(button.dataset.templateId) })
+                : undefined;
             const start = await window.secureFetch(button.dataset.startUrl, {
                 method: "POST",
-                headers: { "Accept": "application/json" }
+                headers: { "Accept": "application/json" },
+                body: startBody
             });
-            const payload = await start.json();
+            if (start.redirected && start.url) {
+                window.location.href = start.url;
+                return;
+            }
+            const payload = await start.json().catch(() => ({}));
             if (!start.ok || !payload.redirect) throw new Error(payload.message || blockedMessage);
             window.location.href = payload.redirect;
         } catch (error) {
-            setCopy("Unable to start exam", blockedMessage, "Check camera, microphone, lighting, and your registered profile photo, then try again.");
+            const reason = error?.message || blockedMessage;
+            setCopy("Unable to start exam", reason, "Ensure camera/mic are enabled, lighting is clear, and your face matches your profile photo.");
             markIncompleteStatuses();
-            window.showToast?.("Unable to start exam", blockedMessage, "warning");
-            button.disabled = false;
+            window.showToast?.("Unable to start exam", reason, "warning");
+            triggers.forEach((b) => { b.disabled = false; });
             stopStream();
             
             // Wait 4 seconds to let the student see which check failed, then return to the dashboard
@@ -100,39 +124,55 @@
     async function verifyIdentityAndLiveness() {
         let identityMatched = false;
         let livenessConfirmed = false;
-        const deadline = Date.now() + 10000;
+        let lastFailureHint = "";
+        const deadline = Date.now() + 14000;
 
-        // Stage 1: Active loop to verify identity match and liveness (blink)
+        // Stage 1: Fast polling (~200ms) to verify identity match and blink/head-motion liveness
         while (Date.now() < deadline) {
             try {
                 const result = await postIdentityFrame({ challenge: "blink", finalize: false });
                 if (result.comparison?.matched) {
                     identityMatched = true;
                     setStatus("identity", true);
+                    if (!result.liveness_confirmed) {
+                        setCopy(
+                            "Preparing secure exam environment",
+                            "Identity matched! Confirming liveness...",
+                            "Blink slowly once or turn your head slightly."
+                        );
+                    }
+                } else {
+                    lastFailureHint = result.comparison?.message || result.quality?.guidance || "Face did not match your profile photo.";
+                    setCopy("Preparing secure exam environment", "Verifying identity...", lastFailureHint);
                 }
                 if (result.liveness_confirmed || result.quality?.challenge_passed) {
                     livenessConfirmed = true;
                     setStatus("liveness", true);
                 }
             } catch (err) {
+                lastFailureHint = err?.message || "Verification request failed.";
                 console.warn("Frame verification request failed, retrying...", err);
             }
             if (identityMatched && livenessConfirmed) break;
-            await sleep(750);
+            await sleep(220);
         }
 
         if (!identityMatched || !livenessConfirmed) {
-            setStatus("identity", false);
-            setStatus("liveness", false);
-            throw new Error(blockedMessage);
+            setStatus("identity", identityMatched);
+            setStatus("liveness", livenessConfirmed);
+            if (!identityMatched) {
+                throw new Error(lastFailureHint || "Face did not match your registered profile photo. Check lighting and try again.");
+            }
+            throw new Error("Liveness check timed out. Blink slowly or turn your head slightly while looking at the camera.");
         }
 
-        // Stage 2: Wait 800ms for user to open eyes and look straight before finalizing on a stable, clear frame
-        setCopy("Preparing secure exam environment", "Finalizing verification...", "Please look directly at the camera with eyes open.");
-        await sleep(800);
+        // Stage 2: Brief settle pause to look straight before finalizing on a stable, clear frame
+        setCopy("Preparing secure exam environment", "Finalizing verification...", "Look directly at the camera with eyes open.");
+        await sleep(500);
 
         let verified = false;
-        const finalizeDeadline = Date.now() + 5000; // Retry up to 5 seconds if final frame quality check fails
+        let lastFinalHint = "";
+        const finalizeDeadline = Date.now() + 6000;
         while (Date.now() < finalizeDeadline) {
             try {
                 const finalResult = await postIdentityFrame({ finalize: true });
@@ -140,16 +180,18 @@
                     verified = true;
                     break;
                 }
+                lastFinalHint = finalResult.comparison?.message || finalResult.quality?.message || "";
             } catch (err) {
+                lastFinalHint = err?.message || "";
                 console.warn("Finalization frame failed, retrying...", err);
             }
-            await sleep(800);
+            await sleep(400);
         }
 
         if (!verified) {
             setStatus("identity", false);
             setStatus("liveness", false);
-            throw new Error(blockedMessage);
+            throw new Error(lastFinalHint || "Could not finalize identity on a clear frame. Hold steady and try again.");
         }
 
         setStatus("identity", true);
@@ -162,8 +204,8 @@
             headers: { "Accept": "application/json" },
             body: JSON.stringify({ image: snapshot(), ...payload })
         });
-        const result = await response.json();
-        if (!response.ok) throw new Error(blockedMessage);
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(result.error || blockedMessage);
         return result;
     }
 
@@ -226,6 +268,10 @@
     function stopStream() {
         stream?.getTracks().forEach((track) => track.stop());
         stream = null;
+        if (video) {
+            video.srcObject = null;
+            video.hidden = true;
+        }
     }
 
     function sleep(ms) {

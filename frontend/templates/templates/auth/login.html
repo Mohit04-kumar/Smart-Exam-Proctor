@@ -3,13 +3,31 @@
 {% block body_class %}auth-body{% endblock %}
 
 {% block content %}
+<nav class="landing-nav" id="landingNav">
+    <a class="brand-lockup" href="{{ url_for('index') }}">
+        <span class="gp-icon-circle gp-badge-indigo" style="width: 2.35rem; height: 2.35rem; font-size: 1.05rem;"><i class="bi bi-shield-check"></i></span>
+        <span class="ms-2">Smart Exam Proctor</span>
+    </a>
+    <div class="landing-nav-links">
+        <a href="{{ url_for('index') }}#capabilities">Capabilities</a>
+        <a href="{{ url_for('index') }}#pipeline">AI Engine</a>
+        <a href="{{ url_for('index') }}#workflow">Workflow</a>
+    </div>
+    <div class="nav-actions">
+        <a class="btn btn-ghost" href="{{ url_for('index') }}"><i class="bi bi-house"></i> Home</a>
+        <a class="btn btn-primary" href="{{ url_for('auth.register') }}"><i class="bi bi-person-plus"></i> Register</a>
+    </div>
+</nav>
+
 <main class="auth-shell">
-    <section class="auth-panel glass-panel">
-        <a class="brand-lockup mb-4" href="{{ url_for('index') }}">
-            <span>Smart Exam Proctor</span>
-        </a>
-        <p class="eyebrow">Project login</p>
+    <section class="auth-panel glass-panel pro-auth-card pro-enter" style="--stagger: 0;">
+        <div class="d-flex align-items-center justify-content-between gap-2 flex-wrap mb-3">
+            <span class="live-pill"><span class="live-dot" aria-hidden="true"></span> Encrypted Session</span>
+            <span class="text-secondary small fw-bold">Role Guarded</span>
+        </div>
+        <p class="eyebrow mb-1">Portal Access</p>
         <h1>Sign in</h1>
+        <p class="text-secondary small mb-3">Choose your role and enter your credentials to continue to your dashboard.</p>
         <form method="post" class="stack-form">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <div class="role-switch">
@@ -19,14 +37,14 @@
                 <label class="btn" for="adminRole"><i class="bi bi-person-gear"></i> Admin</label>
             </div>
             <label>
-                <span>Enrollment number</span>
-                <input class="form-control form-control-lg" name="identifier" autocomplete="username" required>
+                <span>Enrollment number or Username</span>
+                <input class="form-control form-control-lg" name="identifier" autocomplete="username" placeholder="Enter enrollment ID or admin username" required>
             </label>
             <label>
                 <span>Password</span>
                 <div class="password-toggle-container">
-                    <input class="form-control form-control-lg" name="password" id="loginPasswordInput" type="password" autocomplete="current-password" required>
-                    <button type="button" class="password-toggle-btn" onclick="togglePasswordVisibility('loginPasswordInput', 'loginPasswordEyeIcon')">
+                    <input class="form-control form-control-lg" name="password" id="loginPasswordInput" type="password" autocomplete="current-password" placeholder="Enter your password" required>
+                    <button type="button" class="password-toggle-btn" onclick="togglePasswordVisibility('loginPasswordInput', 'loginPasswordEyeIcon')" aria-label="Toggle password visibility">
                         <i class="bi bi-eye" id="loginPasswordEyeIcon"></i>
                     </button>
                 </div>
@@ -45,12 +63,64 @@
             <a href="{{ url_for('auth.register') }}">Create account</a>
         </div>
     </section>
-    <section class="auth-visual">
-        <div class="security-stack">
-            <div><i class="bi bi-camera-video"></i><span>Camera check</span></div>
-            <div><i class="bi bi-person-check"></i><span>Student identity</span></div>
-            <div><i class="bi bi-clipboard-data"></i><span>Exam records</span></div>
-            <div><i class="bi bi-file-earmark-text"></i><span>Reports</span></div>
+
+    <section class="auth-visual pro-enter" style="--stagger: 1;" data-tilt-stage>
+        <div class="hero-float-pill pill-top">
+            <span class="live-dot text-success" aria-hidden="true"></span>
+            <span>AES / HMAC Protected Identity</span>
+        </div>
+
+        <div class="auth-showcase-card" data-tilt-card>
+            <div class="preview-sheen" aria-hidden="true"></div>
+            <div class="auth-showcase-banner">
+                <div>
+                    <p class="eyebrow mb-1">AI Exam Security</p>
+                    <h2 class="h4 fw-bold m-0">Pre-Exam &amp; Live Proctoring</h2>
+                    <span class="text-secondary small">Automated camera, mic, gaze, and object monitoring</span>
+                </div>
+                <div class="radar-core" aria-hidden="true" style="width: 3rem; height: 3rem;"><i class="bi bi-shield-lock"></i></div>
+            </div>
+
+            <div class="auth-feature-grid">
+                <article class="auth-feature-tile">
+                    <div class="gp-icon-circle gp-badge-orange" style="width: 2.6rem; height: 2.6rem; font-size: 1.1rem;"><i class="bi bi-camera-video-fill"></i></div>
+                    <div>
+                        <strong>Camera &amp; Audio Guard</strong>
+                        <span>Live 1.3s AI frame telemetry with noise monitoring.</span>
+                    </div>
+                </article>
+                <article class="auth-feature-tile">
+                    <div class="gp-icon-circle gp-badge-purple" style="width: 2.6rem; height: 2.6rem; font-size: 1.1rem;"><i class="bi bi-person-check-fill"></i></div>
+                    <div>
+                        <strong>128-D Face Identity</strong>
+                        <span>Automated face comparison before exam launch.</span>
+                    </div>
+                </article>
+                <article class="auth-feature-tile">
+                    <div class="gp-icon-circle gp-badge-green" style="width: 2.6rem; height: 2.6rem; font-size: 1.1rem;"><i class="bi bi-window-lock"></i></div>
+                    <div>
+                        <strong>Fullscreen Lockdown</strong>
+                        <span>Focus guards prevent tab switching &amp; navigation.</span>
+                    </div>
+                </article>
+                <article class="auth-feature-tile">
+                    <div class="gp-icon-circle gp-badge-indigo" style="width: 2.6rem; height: 2.6rem; font-size: 1.1rem;"><i class="bi bi-file-earmark-pdf-fill"></i></div>
+                    <div>
+                        <strong>Instant PDF Reports</strong>
+                        <span>Verified scorecards, incident logs &amp; evidence vault.</span>
+                    </div>
+                </article>
+            </div>
+
+            <div class="preview-stream-row">
+                <span class="stream-left"><i class="stream-dot is-green"></i> MediaPipe Mesh · YOLOv8 Object Guard</span>
+                <span class="stream-badge is-green">Ready</span>
+            </div>
+        </div>
+
+        <div class="hero-float-pill pill-bottom">
+            <i class="bi bi-lock-fill text-primary"></i>
+            <span>CSRF &amp; Role-Isolated Sessions</span>
         </div>
     </section>
 </main>

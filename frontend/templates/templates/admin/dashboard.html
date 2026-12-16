@@ -2,90 +2,262 @@
 {% block title %}Admin Dashboard | Smart Exam Proctor{% endblock %}
 
 {% block content %}
-<div class="dashboard-layout">
+{% set ranked_candidates = candidates|sort(attribute='avg_score', reverse=True) %}
+{% set admin_parts = (current_user.full_name or 'Admin').split() %}
+{% set admin_initials = (admin_parts[0][0] ~ (admin_parts[1][0] if admin_parts|length > 1 else ''))|upper %}
+
+<div class="dashboard-layout pro-dashboard-shell">
     <aside class="sidebar glass-panel">
-        <a class="sidebar-brand" href="{{ url_for('admin.dashboard') }}"><i class="bi bi-shield-lock"></i><span>Admin Console</span></a>
+        <a class="sidebar-brand" href="{{ url_for('admin.dashboard') }}">
+            <i class="bi bi-shield-lock"></i>
+            <div>
+                <span class="d-block lh-1">Smart Proctor</span>
+                <small class="text-secondary fw-semibold" style="font-size: 0.72rem;">Admin Node</small>
+            </div>
+        </a>
         <nav class="sidebar-nav">
-            <a class="active" href="{{ url_for('admin.dashboard') }}"><i class="bi bi-grid"></i> Overview</a>
+            <a class="active" href="{{ url_for('admin.dashboard') }}"><i class="bi bi-grid-1x2"></i> Overview</a>
             <a href="{{ url_for('admin.students') }}"><i class="bi bi-people"></i> Students</a>
             <a href="{{ url_for('admin.exams') }}"><i class="bi bi-journal-plus"></i> Exams</a>
             <a href="{{ url_for('admin.logs') }}"><i class="bi bi-activity"></i> Logs</a>
             <a href="{{ url_for('admin.snapshots') }}"><i class="bi bi-images"></i> Snapshots</a>
             <a href="{{ url_for('admin.activity') }}"><i class="bi bi-list-check"></i> Audit</a>
+            <a href="{{ url_for('auth.logout') }}"><i class="bi bi-box-arrow-left"></i> Logout</a>
         </nav>
+        <div class="sidebar-promo-card">
+            <div class="sidebar-promo-icon"><i class="bi bi-camera-video"></i></div>
+            <strong>Live Cam Monitor</strong>
+            <small>Verify active proctoring feeds anytime</small>
+            <button type="button" class="sidebar-promo-btn" onclick="document.getElementById('startAdminFeed')?.click()">
+                <i class="bi bi-broadcast"></i> Start Feed
+            </button>
+        </div>
     </aside>
-    <main class="dashboard-main">
-        <header class="dashboard-header">
-            <div>
-                <h1>Proctoring Dashboard</h1>
-                <p class="muted-paragraph">Monitor exam activity, alerts, and candidate behavior from one clear console.</p>
+
+    <main class="dashboard-main gp-shell">
+        <header class="gp-topbar pro-enter" style="--stagger: 0;">
+            <div class="gp-greeting">
+                <div class="gp-wave-badge" aria-hidden="true">🛡️</div>
+                <div>
+                    <span class="gp-greeting-sub">Operations Console</span>
+                    <h1>Proctoring Dashboard</h1>
+                </div>
+            </div>
+            <div class="gp-topbar-pills">
+                <span class="gp-pill">
+                    <span class="live-dot text-success" aria-hidden="true"></span>
+                    <span>AI Engine Online</span>
+                </span>
+                <span class="gp-pill">
+                    <i class="bi bi-shield-check text-primary"></i>
+                    <span>{{ metrics.totals.admins }} Admin{{ '' if metrics.totals.admins == 1 else 's' }}</span>
+                </span>
+                <a class="gp-pill gp-bell-pill" href="{{ url_for('admin.logs') }}" aria-label="Warning logs">
+                    <i class="bi bi-bell"></i>
+                    {% if metrics.totals.warnings > 0 %}
+                    <span class="gp-bell-count">{{ metrics.totals.warnings }}</span>
+                    {% endif %}
+                </a>
+                <a class="gp-pill gp-user-pill" href="{{ url_for('admin.activity') }}" aria-label="Admin audit">
+                    <span class="gp-avatar-fallback">{{ admin_initials }}</span>
+                    <span class="gp-user-meta">
+                        <strong>{{ current_user.full_name }}</strong>
+                        <small>Online</small>
+                    </span>
+                </a>
+                <a class="gp-pill gp-bell-pill" href="{{ url_for('auth.logout') }}" aria-label="Logout" title="Logout">
+                    <i class="bi bi-box-arrow-right"></i>
+                </a>
             </div>
         </header>
-        <section class="dashboard-grid animate-in">
-            <div class="panel-block">
-                <div class="section-title"><h2>Live monitoring</h2><span>Watch active exam feeds and validate proctor camera status.</span></div>
-                <p class="muted-paragraph">The webcam live panel shows the active camera stream for ongoing exams, letting admins quickly verify that the proctoring system is capturing candidate behavior in real time.</p>
-                <div class="status-grid">
-                    <div class="status-chip success"><i class="bi bi-camera-video"></i> Live stream ready</div>
-                    <div class="status-chip warning"><i class="bi bi-clock-history"></i> Refreshes automatically</div>
-                    <div class="status-chip info"><i class="bi bi-lock"></i> Secure preview only</div>
+
+        <section class="gp-feature-grid pro-enter" style="--stagger: 1;">
+            <a class="gp-feature-card" href="{{ url_for('admin.students') }}">
+                <div class="gp-icon-circle gp-badge-orange"><i class="bi bi-people-fill"></i></div>
+                <div>
+                    <strong>Manage Students</strong>
+                    <span>{{ metrics.totals.candidates }} Registered Candidate{{ '' if metrics.totals.candidates == 1 else 's' }}</span>
                 </div>
-            </div>
-            <div class="panel-block">
-                <div class="section-title"><h2>Admin tools</h2><span>Fast navigation for reports, logs, and audit workflows.</span></div>
-                <div class="tool-grid">
-                    <a class="tool-card" href="{{ url_for('admin.students') }}"><i class="bi bi-people"></i><div><strong>Manage students</strong><span>Review accounts and sessions</span></div></a>
-                    <a class="tool-card" href="{{ url_for('admin.logs') }}"><i class="bi bi-activity"></i><div><strong>Review alerts</strong><span>Investigate suspicious events</span></div></a>
-                    <a class="tool-card" href="{{ url_for('admin.exams') }}"><i class="bi bi-journal-text"></i><div><strong>Exam library</strong><span>See question sets and schedules</span></div></a>
-                    <a class="tool-card" href="{{ url_for('admin.snapshots') }}"><i class="bi bi-images"></i><div><strong>Evidence vault</strong><span>Inspect captured frames</span></div></a>
+            </a>
+
+            <a class="gp-feature-card" href="{{ url_for('admin.exams') }}">
+                <div class="gp-icon-circle gp-badge-purple"><i class="bi bi-journal-plus"></i></div>
+                <div>
+                    <strong>Exam Library</strong>
+                    <span>Templates &amp; DOCX Builder</span>
                 </div>
-            </div>
+            </a>
+
+            <a class="gp-feature-card" href="{{ url_for('admin.logs') }}">
+                <div class="gp-icon-circle gp-badge-green"><i class="bi bi-activity"></i></div>
+                <div>
+                    <strong>Proctoring Logs</strong>
+                    <span>{{ metrics.totals.warnings }} Recorded Warning{{ '' if metrics.totals.warnings == 1 else 's' }}</span>
+                </div>
+            </a>
+
+            <a class="gp-feature-card" href="{{ url_for('admin.snapshots') }}">
+                <div class="gp-icon-circle gp-badge-indigo"><i class="bi bi-images"></i></div>
+                <div>
+                    <strong>Evidence Vault</strong>
+                    <span>{{ metrics.totals.screenshots }} Captured Snapshot{{ '' if metrics.totals.screenshots == 1 else 's' }}</span>
+                </div>
+            </a>
         </section>
 
-        <section class="metric-grid animate-in">
-            <article class="metric-card"><span>Candidates</span><strong>{{ metrics.totals.candidates }}</strong><i class="bi bi-people"></i></article>
-            <article class="metric-card"><span>Exam Records</span><strong>{{ metrics.totals.exams }}</strong><i class="bi bi-journal-check"></i></article>
-            <article class="metric-card"><span>Warnings</span><strong>{{ metrics.totals.warnings }}</strong><i class="bi bi-exclamation-triangle"></i></article>
-            <article class="metric-card"><span>Screenshots</span><strong>{{ metrics.totals.screenshots }}</strong><i class="bi bi-image"></i></article>
-            <article class="metric-card"><span>Admins</span><strong>{{ metrics.totals.admins }}</strong><i class="bi bi-person-badge"></i></article>
-            <article class="metric-card"><span>Avg Risk</span><strong>{{ "%.1f"|format(metrics.totals.avg_risk) }}%</strong><i class="bi bi-speedometer2"></i></article>
+        <section class="gp-main-split pro-enter" style="--stagger: 2;">
+            <div class="gp-left-stack">
+                <article class="gp-card">
+                    <div class="gp-card-head">
+                        <h2>Score &amp; Risk Output</h2>
+                        <span>{{ 'Last ' ~ (metrics.scores|length) ~ ' sessions' if metrics.scores else 'Recent assessment baseline' }}</span>
+                    </div>
+                    <div class="gp-chart-box">
+                        <canvas id="scoreChart"></canvas>
+                    </div>
+                </article>
+
+                <div class="gp-stat-pair">
+                    <article class="gp-stat-card">
+                        <i class="bi bi-circle gp-stat-icon text-warning"></i>
+                        <div>
+                            <strong class="metric-count" data-target="{{ metrics.totals.exams }}" data-decimals="0">0</strong>
+                            <span>Total Exam Records</span>
+                        </div>
+                    </article>
+                    <article class="gp-stat-card">
+                        <i class="bi bi-bullseye gp-stat-icon text-success"></i>
+                        <div>
+                            <strong class="metric-count" data-target="{{ '%.1f'|format(metrics.totals.avg_risk) }}" data-decimals="1" data-suffix="%">0%</strong>
+                            <span>Average Integrity Risk</span>
+                        </div>
+                    </article>
+                </div>
+            </div>
+
+            <aside class="gp-card d-flex flex-column justify-content-between">
+                <div>
+                    <div class="gp-card-head">
+                        <h2>Candidate Leaderboard</h2>
+                        <a href="{{ url_for('admin.students') }}"><i class="bi bi-chevron-right"></i></a>
+                    </div>
+
+                    {% if ranked_candidates|length >= 3 %}
+                    <div class="gp-podium">
+                        {% for idx, badge_cls, slot_cls, rank_num in [(1, 'gp-rank-2', 'is-second', 2), (0, 'gp-rank-1', 'is-first', 1), (2, 'gp-rank-3', 'is-third', 3)] %}
+                        {% set row = ranked_candidates[idx] %}
+                        {% set c_parts = (row.user.full_name or 'C').split() %}
+                        {% set c_init = (c_parts[0][0] ~ (c_parts[1][0] if c_parts|length > 1 else ''))|upper %}
+                        <a class="gp-podium-slot {{ slot_cls }}" href="{{ url_for('admin.student_detail', user_id=row.user.id) }}" title="View student #{{ row.user.id }} history & proofs">
+                            <div class="gp-podium-avatar">
+                                {% if rank_num == 1 %}<i class="bi bi-award-fill gp-crown" aria-hidden="true"></i>{% endif %}
+                                {{ c_init }}
+                                <span class="gp-rank-badge {{ badge_cls }}">{{ rank_num }}</span>
+                            </div>
+                            <strong>{{ c_parts[0] }}</strong>
+                            <small>#{{ row.user.id }} · {{ "%.0f"|format(row.avg_score) }}% · {{ row.exams_taken }} exam{{ '' if row.exams_taken == 1 else 's' }}</small>
+                        </a>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+
+                    <div class="gp-rank-list">
+                        {% set list_candidates = ranked_candidates[3:6] if ranked_candidates|length >= 3 else ranked_candidates[:4] %}
+                        {% for row in list_candidates %}
+                        {% set rank_offset = 4 if ranked_candidates|length >= 3 else 1 %}
+                        {% set c_parts = (row.user.full_name or 'C').split() %}
+                        {% set c_init = (c_parts[0][0] ~ (c_parts[1][0] if c_parts|length > 1 else ''))|upper %}
+                        <a class="gp-rank-row {{ 'is-highlight' if loop.first else '' }}" href="{{ url_for('admin.student_detail', user_id=row.user.id) }}">
+                            <div class="gp-rank-left">
+                                <span class="gp-rank-num">{{ loop.index0 + rank_offset }}</span>
+                                <span class="gp-rank-mini-avatar">{{ c_init }}</span>
+                                <strong>#{{ row.user.id }} {{ row.user.full_name }}</strong>
+                            </div>
+                            <span class="gp-rank-score">{{ "%.0f"|format(row.avg_score) }}% · Risk {{ "%.0f"|format(row.max_cheating_score) }}%</span>
+                        </a>
+                        {% else %}
+                        <p class="empty-state mb-0">No candidates registered yet.</p>
+                        {% endfor %}
+                    </div>
+                </div>
+                <a class="gp-card-footer-link" href="{{ url_for('admin.students') }}">View Full Leaderboard <i class="bi bi-chevron-right"></i></a>
+            </aside>
         </section>
 
-        <section class="dashboard-grid animate-in">
-            <div class="panel-block">
-                <div class="section-title"><h2>Live Webcam Monitor</h2><span>Server camera feed</span></div>
+        <section class="pro-charts-grid pro-enter" style="--stagger: 3;">
+            <div class="gp-card">
+                <div class="gp-card-head">
+                    <h2>Live Webcam Monitor</h2>
+                    <span>Server feed</span>
+                </div>
                 <div class="admin-feed">
                     <img id="adminVideoFeed" alt="Live webcam monitor">
                     <button class="btn btn-primary" id="startAdminFeed" type="button" data-src="{{ url_for('admin.video_feed') }}"><i class="bi bi-camera-video"></i> Start Feed</button>
                 </div>
             </div>
-            <div class="panel-block chart-panel">
-                <div class="section-title"><h2>Top Event Types</h2><span>Most frequent alerts</span></div>
-                <canvas id="eventChart" height="140"></canvas>
+            <div class="gp-card chart-panel">
+                <div class="gp-card-head"><h2>Top Event Types</h2><span>Alerts</span></div>
+                <div style="position: relative; height: 185px;"><canvas id="eventChart"></canvas></div>
+            </div>
+            <div class="gp-card chart-panel">
+                <div class="gp-card-head"><h2>Warning Distribution</h2><span>Severity</span></div>
+                <div style="position: relative; height: 185px;"><canvas id="severityChart"></canvas></div>
             </div>
         </section>
 
-        <section class="dashboard-grid animate-in">
-            <div class="panel-block chart-panel"><div class="section-title"><h2>Warning Distribution</h2><span>Severity split</span></div><canvas id="severityChart" height="140"></canvas></div>
-            <div class="panel-block chart-panel"><div class="section-title"><h2>Score vs Risk</h2><span>Recent exams</span></div><canvas id="scoreChart" height="140"></canvas></div>
+        <section class="pro-enter" style="--stagger: 4;">
+            <div class="gp-section-title">
+                <h2>Recent Proctoring Activities</h2>
+                <a class="small fw-bold text-secondary" href="{{ url_for('admin.logs') }}">View all logs <i class="bi bi-chevron-right"></i></a>
+            </div>
+            <div class="gp-activity-grid" id="liveLogList">
+                {% for log in logs[:4] %}
+                {% set tint_classes = ['gp-soft-orange', 'gp-soft-purple', 'gp-soft-green', 'gp-soft-indigo'] %}
+                <div class="gp-activity-card">
+                    <div class="gp-activity-icon {{ tint_classes[loop.index0 % 4] }}">
+                        <i class="bi bi-{{ 'exclamation-triangle' if log.severity in ['high', 'critical'] else 'activity' }}"></i>
+                    </div>
+                    <div style="min-width: 0; flex: 1;">
+                        <strong>{{ log.event_type.replace("_", " ").title() }}</strong>
+                        <small>
+                            {% if log.user %}<a class="text-primary fw-bold" href="{{ url_for('admin.student_detail', user_id=log.user.id) }}">{{ log.user.full_name }}</a>{% else %}Unknown User{% endif %}
+                            · {{ log.timestamp }}
+                            {% if log.exam_id %}· <a href="{{ url_for('student.report', exam_id=log.exam_id) }}">Report</a>{% endif %}
+                        </small>
+                    </div>
+                </div>
+                {% else %}
+                <div class="gp-activity-card"><div class="gp-activity-icon gp-soft-green"><i class="bi bi-shield-check"></i></div><div><strong>All Clear</strong><small>No warnings logged yet</small></div></div>
+                {% endfor %}
+            </div>
         </section>
 
-        <section class="dashboard-grid animate-in">
-            <div class="panel-block">
-                <div class="section-title"><h2>Activity Logs</h2><span>Live audit stream</span></div>
-                <div class="log-list" id="liveLogList">
-                    {% for log in logs %}
-                    <div class="log-item severity-{{ log.severity }}"><div><strong>{{ log.event_type.replace("_", " ").title() }}</strong><p>{{ log.message }}</p><small>{{ log.user.full_name }} - {{ log.timestamp }}</small></div><span>{{ "%.0f"|format(log.confidence * 100) }}%</span></div>
-                    {% else %}<p class="empty-state">No warnings logged yet.</p>{% endfor %}
-                </div>
+        <section class="gp-card pro-enter" style="--stagger: 5;">
+            <div class="gp-card-head">
+                <h2>Recent Exam Reports</h2>
+                <a href="{{ url_for('admin.activity') }}">Audit Trail <i class="bi bi-chevron-right"></i></a>
             </div>
-            <div class="panel-block">
-                <div class="section-title"><h2>Recent Reports</h2><span>Downloadable exam records</span></div>
-                <div class="report-list">
-                    {% for exam in exams %}
-                    <a class="report-row" href="{{ url_for('student.report', exam_id=exam.id) }}"><div><strong>{{ exam.student.full_name }}</strong><small>{{ exam.title }} - {{ exam.started_at }}</small></div><span>{{ "%.1f"|format(exam.score_percent) }}%</span></a>
-                    {% else %}<p class="empty-state">No exam records yet.</p>{% endfor %}
+            <div class="report-list">
+                {% for exam in exams[:6] %}
+                <div class="report-row">
+                    <div>
+                        <strong>
+                            {% if exam.student %}
+                            <a class="text-primary" href="{{ url_for('admin.student_detail', user_id=exam.student.id) }}">#{{ exam.student.id }} {{ exam.student.full_name }}</a>
+                            {% else %}
+                            Unknown Candidate
+                            {% endif %}
+                        </strong>
+                        <small>{{ exam.title }} · {{ exam.started_at }} · Risk {{ "%.0f"|format(exam.cheating_score or 0) }}%</small>
+                    </div>
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="status-pill {{ 'ok' if (exam.score_percent or 0) >= 60 else 'warn' }}">{{ "%.1f"|format(exam.score_percent) }}%</span>
+                        <a class="btn btn-sm btn-ghost" href="{{ url_for('student.report', exam_id=exam.id) }}">Report</a>
+                    </div>
                 </div>
+                {% else %}
+                <p class="empty-state mb-0">No exam records yet.</p>
+                {% endfor %}
             </div>
         </section>
     </main>

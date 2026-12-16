@@ -36,7 +36,7 @@ class YOLODetector:
         "tv": ("electronic_device", "high", "External screen detected."),
     }
 
-    def __init__(self, model_path: str | None = None, confidence_threshold: float = 0.25) -> None:
+    def __init__(self, model_path: str | None = None, confidence_threshold: float = 0.22) -> None:
         self.model_path = model_path or self._default_model_path()
         self.confidence_threshold = confidence_threshold
         self.model = None
@@ -58,7 +58,7 @@ class YOLODetector:
                 "message": self.load_error or "YOLO model could not be loaded.",
             }
 
-        results = self.model.predict(frame, conf=self.confidence_threshold, verbose=False)
+        results = self.model.predict(frame, imgsz=640, conf=self.confidence_threshold, verbose=False)
         objects: list[dict[str, Any]] = []
         events: list[dict[str, Any]] = []
         for result in results:

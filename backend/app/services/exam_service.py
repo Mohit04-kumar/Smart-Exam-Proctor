@@ -1,7 +1,10 @@
 from __future__ import annotations
 
+from datetime import datetime
+import io
 import json
 from typing import Any, Optional
+from xml.sax.saxutils import escape as xml_escape
 
 import pandas as pd
 
@@ -54,16 +57,27 @@ def parse_questions_from_text(text: str) -> list[dict[str, Any]]:
 
         qtext = lines[0]
         options: list[str] = []
+        correct_answer: str | None = None
         for opt in lines[1:]:
+            is_correct = opt.lstrip().startswith("*")
             clean = opt.lstrip('*').strip()
             if len(clean) > 2 and (clean[1] == ')' or clean[1] == '.'):
                 clean = clean[2:].strip()
             options.append(clean)
+            if is_correct and correct_answer is None:
+                correct_answer = clean
 
         if not options:
             continue
 
-        items.append({"id": f"q{qid}", "text": qtext, "options": options})
+        items.append(
+            {
+                "id": f"q{qid}",
+                "text": qtext,
+                "options": options,
+                "correct_answer": correct_answer or options[0],
+            }
+        )
         qid += 1
 
     return items
@@ -104,9 +118,11 @@ def parse_exam_template_form(
     form: dict[str, Any],
     files: dict[str, Any],
     default_questions_json: str | None = None,
-) -> tuple[str, str, int, list[dict[str, Any]], bool]:
+) -> tuple[str, str, str, str | None, int, list[dict[str, Any]], bool]:
     title = str(form.get("title", "")).strip()
     description = str(form.get("description", "")).strip()
+    category = str(form.get("category", "Data Analysis")).strip() or "Data Analysis"
+    scheduled_at = str(form.get("scheduled_at", "")).strip() or None
     duration_minutes = int(form.get("duration_minutes") or 30)
     questions_json = default_questions_json or form.get("questions_json", "[]")
 
@@ -121,15 +137,20 @@ def parse_exam_template_form(
     if not questions:
         raise ValueError("Exam template must include at least one question.")
 
-    return title, description, duration_minutes, questions, bool(form.get("is_active"))
+    return title, description, category, scheduled_at, duration_minutes, questions, bool(form.get("is_active"))
 
 
 def questions_to_text(questions: list[dict[str, Any]]) -> str:
     lines: list[str] = []
     for question in questions:
         lines.append(str(question.get("text", "")))
+        correct_answer = question.get("correct_answer")
         for option in question.get("options", []):
-            lines.append(str(option))
+            option_text = str(option)
+            if correct_answer is not None and option_text == str(correct_answer):
+                lines.append(f"*{option_text}")
+            else:
+                lines.append(option_text)
         lines.append("")
     return "\n".join(lines).strip()
 
@@ -138,6 +159,8 @@ def prepare_exam_template_values(template: ExamTemplate) -> dict[str, Any]:
     return {
         "title": template.title,
         "description": template.description or "",
+        "category": template.category or "Data Analysis",
+        "scheduled_at": template.scheduled_at or "",
         "duration_minutes": template.duration_seconds // 60,
         "questions_text": questions_to_text(template.questions()),
         "questions_json": template.questions_json,
@@ -181,6 +204,8 @@ def create_exam_template(
     duration_minutes: int,
     questions: list[dict[str, Any]],
     is_active: bool = False,
+    category: str = "Data Analysis",
+    scheduled_at: str | None = None,
 ) -> ExamTemplate:
     if is_active:
         ExamTemplate.query.update({ExamTemplate.is_active: False})
@@ -188,6 +213,8 @@ def create_exam_template(
     template = ExamTemplate(
         title=title,
         description=description,
+        category=category or "Data Analysis",
+        scheduled_at=scheduled_at,
         duration_seconds=max(1, duration_minutes) * 60,
         questions_json=json.dumps(questions),
         is_active=is_active,
@@ -205,12 +232,16 @@ def update_exam_template(
     duration_minutes: int,
     questions: list[dict[str, Any]],
     is_active: bool = False,
+    category: str = "Data Analysis",
+    scheduled_at: str | None = None,
 ) -> ExamTemplate:
     if is_active:
         ExamTemplate.query.update({ExamTemplate.is_active: False})
 
     template.title = title
     template.description = description
+    template.category = category or "Data Analysis"
+    template.scheduled_at = scheduled_at
     template.duration_seconds = max(1, duration_minutes) * 60
     template.set_questions(questions)
     template.is_active = is_active
@@ -223,8 +254,10 @@ def create_exam(
     student: User,
     browser_info: str | None = None,
     device_check_passed: bool = False,
+    template_id: int | None = None,
 ) -> Exam:
-    template = get_active_template()
+    template = get_exam_template_by_id(template_id) if template_id else None
+    template = template or get_active_template()
     questions = template.questions()
     exam = Exam(
         user_id=student.id,
@@ -254,14 +287,18 @@ def grade_answers(exam: Exam, answers: dict[str, str]) -> dict[str, Any]:
     correct = 0
     for question in questions:
         selected = answers.get(question["id"], "")
-        is_correct = selected == question["correct_answer"]
+        options = question.get("options") or []
+        expected = question.get("correct_answer")
+        if expected is None:
+            expected = options[0] if options else ""
+        is_correct = bool(expected) and selected == expected
         correct += int(is_correct)
         detail.append(
             {
                 "id": question["id"],
                 "question": question["text"],
                 "selected": selected or "Not answered",
-                "correct_answer": question["correct_answer"],
+                "correct_answer": expected,
                 "is_correct": is_correct,
             }
         )
@@ -401,16 +438,29 @@ def report_dataframe(exam: Exam, logs: list[CheatingLog]) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
+def _format_report_timestamp(value: Any, fmt: str) -> str:
+    """Format stored ISO-8601 string or datetime timestamps for reports."""
+    if not value:
+        return "N/A"
+    if hasattr(value, "strftime"):
+        return value.strftime(fmt)
+    text = str(value).strip()
+    if not text:
+        return "N/A"
+    try:
+        normalized = f"{text[:-1]}+00:00" if text.endswith("Z") else text
+        return datetime.fromisoformat(normalized).strftime(fmt)
+    except ValueError:
+        return text
+
+
 def generate_report_docx(exam: Exam, logs: list[CheatingLog]) -> io.BytesIO:
-    import io
-    from docx import Document
+    if Document is None:
+        raise RuntimeError("Word report generation is unavailable (missing python-docx).")
     from docx.shared import Inches, Pt, RGBColor
     from docx.enum.text import WD_ALIGN_PARAGRAPH
     from docx.oxml import parse_xml
     from docx.oxml.ns import nsdecls
-
-    if Document is None:
-        raise RuntimeError("Word report generation is unavailable (missing python-docx).")
 
     doc = Document()
 
@@ -458,13 +508,14 @@ def generate_report_docx(exam: Exam, logs: list[CheatingLog]) -> io.BytesIO:
     table_info = doc.add_table(rows=6, cols=2)
     table_info.autofit = False
     
+    student = exam.student
     info_data = [
-        ("Candidate Name", exam.student.full_name),
-        ("Enrollment Number", exam.student.roll_number or exam.student.username),
-        ("Email Address", exam.student.email or "N/A"),
-        ("Phone Number", exam.student.phone_number or "N/A"),
+        ("Candidate Name", student.full_name if student else "Unknown Candidate"),
+        ("Enrollment Number", (student.roll_number or student.username) if student else "N/A"),
+        ("Email Address", (student.email or "N/A") if student else "N/A"),
+        ("Phone Number", (student.phone_number or "N/A") if student else "N/A"),
         ("Assessment Title", exam.title),
-        ("Date & Time (UTC)", exam.started_at.strftime("%Y-%m-%d %H:%M:%S") if exam.started_at else "N/A"),
+        ("Date & Time (UTC)", _format_report_timestamp(exam.started_at, "%Y-%m-%d %H:%M:%S")),
     ]
     
     for idx, (label, val) in enumerate(info_data):
@@ -589,7 +640,7 @@ def generate_report_docx(exam: Exam, logs: list[CheatingLog]) -> io.BytesIO:
             
         for log in logs:
             row_cells = table_logs.add_row().cells
-            row_cells[0].text = log.timestamp.strftime("%H:%M:%S") if log.timestamp else "N/A"
+            row_cells[0].text = _format_report_timestamp(log.timestamp, "%H:%M:%S")
             row_cells[1].text = log.event_type.replace("_", " ").title()
             row_cells[2].text = log.severity.upper()
             row_cells[3].text = log.message
@@ -734,13 +785,14 @@ def generate_report_pdf(exam: Exam, logs: list[CheatingLog]) -> io.BytesIO:
     # Section 1: Candidate Info
     story.append(Paragraph("1. Candidate & Assessment Information", style_h1))
     
+    student = exam.student
     info_data = [
-        [Paragraph("Candidate Name", style_label), Paragraph(exam.student.full_name, style_value)],
-        [Paragraph("Enrollment Number", style_label), Paragraph(exam.student.roll_number or exam.student.username, style_value)],
-        [Paragraph("Email Address", style_label), Paragraph(exam.student.email or "N/A", style_value)],
-        [Paragraph("Phone Number", style_label), Paragraph(exam.student.phone_number or "N/A", style_value)],
-        [Paragraph("Assessment Title", style_label), Paragraph(exam.title, style_value)],
-        [Paragraph("Date & Time (UTC)", style_label), Paragraph(exam.started_at.strftime("%Y-%m-%d %H:%M:%S") if exam.started_at else "N/A", style_value)],
+        [Paragraph("Candidate Name", style_label), Paragraph(xml_escape(student.full_name if student else "Unknown Candidate"), style_value)],
+        [Paragraph("Enrollment Number", style_label), Paragraph(xml_escape((student.roll_number or student.username) if student else "N/A"), style_value)],
+        [Paragraph("Email Address", style_label), Paragraph(xml_escape((student.email or "N/A") if student else "N/A"), style_value)],
+        [Paragraph("Phone Number", style_label), Paragraph(xml_escape((student.phone_number or "N/A") if student else "N/A"), style_value)],
+        [Paragraph("Assessment Title", style_label), Paragraph(xml_escape(exam.title or "Assessment"), style_value)],
+        [Paragraph("Date & Time (UTC)", style_label), Paragraph(xml_escape(_format_report_timestamp(exam.started_at, "%Y-%m-%d %H:%M:%S")), style_value)],
     ]
     
     t_info = Table(info_data, colWidths=[2.0*inch, 5.0*inch])
@@ -815,9 +867,9 @@ def generate_report_pdf(exam: Exam, logs: list[CheatingLog]) -> io.BytesIO:
             textColor=colors.HexColor("#10B981") if item["is_correct"] else colors.HexColor("#EF4444")
         )
         ans_data.append([
-            Paragraph(str(item["question"]), style_value),
-            Paragraph(str(item["selected"]), style_value),
-            Paragraph(str(item["correct_answer"]), style_value),
+            Paragraph(xml_escape(str(item["question"])), style_value),
+            Paragraph(xml_escape(str(item["selected"])), style_value),
+            Paragraph(xml_escape(str(item["correct_answer"])), style_value),
             Paragraph("Correct" if item["is_correct"] else "Incorrect", res_style)
         ])
         
@@ -862,12 +914,12 @@ def generate_report_pdf(exam: Exam, logs: list[CheatingLog]) -> io.BytesIO:
                 textColor=s_color
             )
             
-            timestamp_str = log.timestamp.strftime("%H:%M:%S") if log.timestamp else "N/A"
+            timestamp_str = _format_report_timestamp(log.timestamp, "%H:%M:%S")
             log_data.append([
-                Paragraph(timestamp_str, style_value),
-                Paragraph(log.event_type.replace("_", " ").title(), style_value),
-                Paragraph(sev, sev_style),
-                Paragraph(log.message, style_value)
+                Paragraph(xml_escape(timestamp_str), style_value),
+                Paragraph(xml_escape(log.event_type.replace("_", " ").title()), style_value),
+                Paragraph(xml_escape(sev), sev_style),
+                Paragraph(xml_escape(log.message or ""), style_value)
             ])
             
         t_logs = Table(log_data, colWidths=[1.1*inch, 1.6*inch, 1.0*inch, 3.3*inch])

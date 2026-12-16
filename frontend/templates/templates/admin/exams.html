@@ -10,6 +10,8 @@
             <a href="{{ url_for('admin.students') }}"><i class="bi bi-people"></i> Students</a>
             <a class="active" href="{{ url_for('admin.exams') }}"><i class="bi bi-journal-plus"></i> Exams</a>
             <a href="{{ url_for('admin.logs') }}"><i class="bi bi-activity"></i> Logs</a>
+            <a href="{{ url_for('admin.snapshots') }}"><i class="bi bi-images"></i> Snapshots</a>
+            <a href="{{ url_for('admin.activity') }}"><i class="bi bi-list-check"></i> Audit</a>
         </nav>
         <a class="sidebar-logout" href="{{ url_for('auth.logout') }}"><i class="bi bi-box-arrow-left"></i> Logout</a>
     </aside>
@@ -23,6 +25,10 @@
                     <span>Text-based or DOCX upload supported (MCQ)</span>
                 </div>
                 <label><span>Title</span><input class="form-control" name="title" value="{{ edit_values.title if edit_values else '' }}" required></label>
+                <div class="row g-2">
+                    <div class="col-md-6"><label class="w-100"><span>Category</span><input class="form-control" name="category" value="{{ edit_values.category if edit_values else 'Data Analysis' }}" placeholder="Data Analysis"></label></div>
+                    <div class="col-md-6"><label class="w-100"><span>Scheduled Date (UTC)</span><input class="form-control" name="scheduled_at" value="{{ edit_values.scheduled_at if edit_values else '' }}" placeholder="2027-01-15T10:00:00Z"></label></div>
+                </div>
                 <label><span>Description</span><textarea class="form-control" name="description" rows="2">{{ edit_values.description if edit_values else '' }}</textarea></label>
                 <label><span>Duration minutes</span><input class="form-control" name="duration_minutes" type="number" min="1" value="{{ edit_values.duration_minutes if edit_values else 30 }}" required></label>
                 <label><span>Questions (plain text MCQ)</span>
@@ -53,7 +59,7 @@ C) Red</div>
                 <div class="report-list">
                     {% for template in templates %}
                     <div class="report-row">
-                        <div><strong>{{ template.title }}</strong><small>{{ template.questions()|length }} questions - {{ template.duration_seconds // 60 }} min</small></div>
+                        <div><strong>{{ template.title }}</strong><small>{{ template.category or 'Data Analysis' }} · {{ template.questions()|length }} questions · {{ template.duration_seconds // 60 }} min{% if template.scheduled_at %} · Scheduled {{ template.scheduled_at[:10] }}{% endif %}</small></div>
                         <div class="template-actions">
                             <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('admin.edit_exam', template_id=template.id) }}">Edit</a>
                             {% if template.is_active %}

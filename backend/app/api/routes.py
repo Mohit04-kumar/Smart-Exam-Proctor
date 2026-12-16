@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from flask import Blueprint, jsonify, request, url_for
+from flask import Blueprint, current_app, jsonify, request, url_for
 from flask_jwt_extended import create_access_token, get_jwt_identity, verify_jwt_in_request
 from flask_login import current_user
 
@@ -31,6 +31,31 @@ from app.utils.security import request_ip
 
 api_bp = Blueprint("api", __name__)
 csrf.exempt(api_bp)
+
+
+@api_bp.before_request
+def _enforce_session_csrf():
+    """Enforce CSRF for cookie-authenticated mutations while allowing Bearer JWT clients."""
+    if not current_app.config.get("WTF_CSRF_ENABLED", True):
+        return None
+    if request.method not in {"POST", "PUT", "PATCH", "DELETE"}:
+        return None
+    if request.endpoint == "api.token":
+        return None
+    auth_header = request.headers.get("Authorization", "")
+    if auth_header.startswith("Bearer "):
+        return None
+    csrf.protect()
+    return None
+
+
+def _parse_int(value: Any, default: int | None = 0) -> int | None:
+    if value in (None, ""):
+        return default
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        return None
 
 
 @api_bp.route("/auth/token", methods=["POST"])
@@ -86,9 +111,9 @@ def proctor_frame():
 
     payload = request.get_json(silent=True) or {}
     image_data = payload.get("image")
-    exam_id = int(payload.get("exam_id") or 0)
+    exam_id = _parse_int(payload.get("exam_id"), default=0)
     if not image_data or not exam_id:
-        return jsonify({"error": "image and exam_id are required"}), 400
+        return jsonify({"error": "image and valid exam_id are required"}), 400
 
     exam = get_exam_by_id(exam_id)
     if not exam or exam.user_id != user.id or exam.status != "in_progress":
@@ -109,10 +134,10 @@ def proctor_browser_event():
         return jsonify({"error": "authentication required"}), 401
 
     payload = request.get_json(silent=True) or {}
-    exam_id = int(payload.get("exam_id") or 0)
+    exam_id = _parse_int(payload.get("exam_id"), default=0)
     event_type = str(payload.get("event_type", "")).strip()
     if not exam_id or not event_type:
-        return jsonify({"error": "exam_id and event_type are required"}), 400
+        return jsonify({"error": "valid exam_id and event_type are required"}), 400
 
     exam = get_exam_by_id(exam_id)
     if not exam or exam.user_id != user.id or exam.status != "in_progress":
@@ -132,7 +157,9 @@ def submit_exam_api():
     if not user:
         return jsonify({"error": "authentication required"}), 401
     payload = request.get_json(silent=True) or {}
-    exam_id = int(payload.get("exam_id") or 0)
+    exam_id = _parse_int(payload.get("exam_id"), default=0)
+    if not exam_id:
+        return jsonify({"error": "valid exam_id is required"}), 400
     answers = payload.get("answers") or {}
     if not isinstance(answers, dict):
         return jsonify({"error": "answers must be an object"}), 400
@@ -159,11 +186,20 @@ def activity():
     if not user:
         return jsonify({"error": "authentication required"}), 401
     payload = request.get_json(silent=True) or {}
+    raw_exam_id = payload.get("exam_id")
+    exam_id = _parse_int(raw_exam_id, default=None)
+    if raw_exam_id not in (None, "") and exam_id is None:
+        return jsonify({"error": "invalid exam_id"}), 400
+    if exam_id is not None:
+        exam = get_exam_by_id(exam_id)
+        if not exam or (user.role == "student" and exam.user_id != user.id):
+            return jsonify({"error": "invalid exam"}), 403
+    metadata = payload.get("metadata") if isinstance(payload.get("metadata"), dict) else {}
     log_activity(
         user.id,
         str(payload.get("activity", "unknown_activity")),
-        exam_id=payload.get("exam_id"),
-        metadata=payload.get("metadata", {}),
+        exam_id=exam_id,
+        metadata=metadata,
     )
     return jsonify({"ok": True})
 
