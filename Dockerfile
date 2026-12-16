@@ -11,11 +11,14 @@ RUN apt-get update && apt-get install -y \
 
 WORKDIR /app
 
-COPY . .
+COPY requirements.txt ./
+COPY backend/requirements.txt ./backend/requirements.txt
 
-RUN pip install --no-cache-dir dlib-bin face-recognition-models click pillow numpy
+RUN pip install --no-cache-dir dlib-bin face-recognition-models click==8.4.0 pillow==12.2.0 numpy==1.26.4
 RUN pip install --no-cache-dir face-recognition --no-deps
 RUN pip install --no-cache-dir -r requirements.txt
+
+COPY . .
 
 EXPOSE 10000
 
