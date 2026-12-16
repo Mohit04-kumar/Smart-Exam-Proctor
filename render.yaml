@@ -5,7 +5,7 @@ services:
     root: .
     region: oregon
     plan: free
-    buildCommand: python -m pip install dlib-bin face-recognition-models click pillow numpy && python -m pip install face-recognition --no-deps && python -m pip install -r backend/requirements.txt
+    buildCommand: python -m pip install --upgrade pip && python -m pip install dlib-bin face-recognition-models click==8.4.0 pillow==12.2.0 numpy==1.26.4 && python -m pip install face-recognition --no-deps && python -m pip install -r requirements.render.txt
     startCommand: gunicorn "app:create_app()" --bind 0.0.0.0:$PORT --timeout 120
     envVars:
       - key: SECRET_KEY
@@ -28,3 +28,5 @@ services:
       - key: JWT_SECRET
       - key: PROCTOR_FRAME_INTERVAL_MS
       - key: PROCTOR_EVENT_COOLDOWN_SECONDS
+      - key: DISABLE_YOLO
+        value: "true"

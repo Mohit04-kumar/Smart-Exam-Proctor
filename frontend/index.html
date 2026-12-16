@@ -368,10 +368,12 @@
             const banner = document.getElementById('backendConfigBanner');
             const btnConfig = document.getElementById('btnConfigBackend');
             const btnShare = document.getElementById('btnShareLink');
-
-            const defaultBackendUrl = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
+            // The public site needs a real backend URL. An empty production
+            // value forced every browser to configure localStorage manually.
+            const isLocalDevelopment = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+            const defaultBackendUrl = isLocalDevelopment
                 ? 'http://127.0.0.1:5000'
-                : '';
+                : 'https://smart-proctor-gmat.onrender.com';
 
             const urlParams = new URLSearchParams(window.location.search);
             const queryBackend = urlParams.get('backend');
@@ -388,7 +390,11 @@
             }
 
             function getBackendUrl() {
-                return localStorage.getItem('backend_url') || defaultBackendUrl;
+                // In production, do not let a stale browser-only value break
+                // the connection to the deployed backend.
+                return isLocalDevelopment
+                    ? (localStorage.getItem('backend_url') || defaultBackendUrl)
+                    : defaultBackendUrl;
             }
 
             function updateLinks() {
