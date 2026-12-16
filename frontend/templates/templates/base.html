@@ -16,7 +16,7 @@
     <form method="post" action="{{ url_for('auth.theme') }}" class="theme-form theme-toggle-form">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <input type="hidden" name="theme" value="{{ 'light' if theme == 'dark' else 'dark' }}">
-        <button class="sidebar-action" type="submit"><i class="bi bi-circle-half"></i> Toggle Theme</button>
+        <button class="sidebar-action" type="submit" aria-label="Toggle Theme" title="Toggle Theme"><i class="bi bi-circle-half"></i> <span class="theme-toggle-label">Toggle Theme</span></button>
     </form>
 
     {% with messages = get_flashed_messages(with_categories=true) %}

@@ -93,7 +93,7 @@
                             <div class="avatar-placeholder" style="width: 7.5rem; height: 7.5rem; border-radius: 16px;"><i class="bi bi-camera"></i></div>
                         {% endif %}
                     </div>
-                    <div class="small" style="min-width: 14rem; flex: 1;">
+                    <div class="small" style="min-width: min(100%, 14rem); flex: 1;">
                         <div><strong>Email:</strong> {{ student.email or '-' }}</div>
                         <div class="mt-1"><strong>Phone:</strong> {{ student.phone_number or '-' }}</div>
                         <div class="mt-1"><strong>Roll / Username:</strong> {{ student.roll_number or student.username }}</div>

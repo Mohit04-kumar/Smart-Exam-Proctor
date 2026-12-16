@@ -4746,3 +4746,330 @@ textarea.mono-input { font-family: ui-monospace, SFMono-Regular, Consolas, monos
     overflow-y: auto;
     overscroll-behavior: contain;
 }
+
+/* ==========================================================================
+   Android & Small Mobile Responsive Polish
+   ========================================================================== */
+
+.landing-body {
+    overflow-x: hidden;
+}
+
+.gp-shell,
+.gp-main-split > *,
+.gp-left-stack,
+.gp-card,
+.gp-stat-pair > *,
+.pro-charts-grid > *,
+.pro-split-grid > *,
+.auth-panel,
+.auth-visual,
+.auth-showcase-card,
+.pro-auth-card,
+.pro-kpi-card {
+    min-width: 0;
+}
+
+.landing-cta-actions .btn {
+    flex: 1 1 11rem;
+    justify-content: center;
+}
+
+@media (max-width: 980px) {
+    .auth-body .auth-shell,
+    .auth-body .auth-shell.compact-auth {
+        grid-template-columns: 1fr;
+        width: min(100%, calc(100% - 1.5rem));
+        min-height: auto;
+        padding: 1.1rem 0 4.75rem;
+    }
+
+    .dashboard-layout.has-autohide-sidebar {
+        padding: 1rem 0.9rem 4.75rem;
+    }
+
+    .dashboard-layout.has-autohide-sidebar > .sidebar {
+        width: min(17.5rem, calc(100vw - 1.5rem));
+        left: 0.75rem;
+        top: 0.75rem;
+        bottom: 0.75rem;
+        height: calc(100dvh - 1.5rem);
+    }
+}
+
+@media (max-width: 860px) {
+    .landing-nav {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+        min-height: 3.75rem;
+        padding: 0.5rem 0.9rem;
+        gap: 0.5rem;
+    }
+
+    .landing-nav.is-scrolled {
+        top: 0.5rem;
+        width: calc(100% - 1rem);
+        border-radius: 16px;
+        padding: 0.45rem 0.75rem;
+    }
+
+    .landing-nav .brand-lockup {
+        min-width: 0;
+        font-size: 0.94rem;
+        gap: 0.25rem;
+    }
+
+    .landing-nav .nav-actions {
+        width: auto;
+        flex: 0 0 auto;
+        flex-wrap: nowrap;
+        gap: 0.4rem;
+    }
+
+    .landing-nav .nav-actions .btn {
+        width: auto;
+        min-height: 2.25rem;
+        padding: 0.38rem 0.78rem;
+        font-size: 0.82rem;
+        border-radius: 10px;
+        white-space: nowrap;
+    }
+
+    .landing-body,
+    .auth-body {
+        padding-top: 4.35rem;
+    }
+
+    .theme-toggle-form {
+        right: 0.75rem;
+        bottom: 0.75rem;
+    }
+
+    .theme-toggle-form .sidebar-action {
+        min-width: 0;
+        width: 2.7rem;
+        height: 2.7rem;
+        padding: 0;
+        border-radius: 999px;
+        display: grid;
+        place-items: center;
+        font-size: 1.05rem;
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+    }
+
+    .theme-toggle-form .theme-toggle-label {
+        display: none;
+    }
+
+    .landing-body .landing-footer {
+        padding-bottom: 4.5rem;
+    }
+}
+
+@media (max-width: 760px) {
+    .landing-body .hero-copy h1 {
+        font-size: clamp(1.85rem, 8.2vw, 2.75rem);
+        line-height: 1.1;
+    }
+
+    .landing-body .hero-shell,
+    .landing-body .landing-section,
+    .landing-body .feature-band,
+    .landing-body .landing-stats,
+    .landing-body .flow-section,
+    .landing-body .showcase-section,
+    .landing-body .landing-footer {
+        width: calc(100% - 1.5rem);
+    }
+
+    .landing-body .hero-shell {
+        min-height: auto;
+        padding-top: 1.25rem;
+        padding-bottom: 2rem;
+    }
+
+    .landing-body .preview-camera {
+        min-height: 14.5rem;
+        padding: 3rem 0.9rem 1rem;
+    }
+
+    .landing-body .preview-table.preview-stream {
+        grid-column: span 1;
+    }
+
+    .hero-actions {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 0.6rem;
+    }
+
+    .auth-showcase-banner {
+        flex-wrap: wrap;
+    }
+
+    .secure-dialog,
+    .precheck-dialog,
+    .security-warning-dialog {
+        width: min(29rem, calc(100vw - 1.5rem));
+        padding: 1.35rem;
+    }
+
+    .exam-topbar {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 0.55rem;
+    }
+
+    .exam-topbar h1 {
+        font-size: 1.15rem;
+    }
+
+    .exam-status {
+        justify-content: space-between;
+        gap: 0.45rem;
+        flex-wrap: wrap;
+    }
+}
+
+@media (max-width: 640px) {
+    .gp-topbar {
+        gap: 0.75rem;
+    }
+
+    .gp-greeting h1 {
+        font-size: 1.3rem;
+    }
+
+    .gp-topbar-pills {
+        width: 100%;
+        gap: 0.45rem;
+    }
+
+    .gp-pill {
+        min-height: 2.25rem;
+        padding: 0.3rem 0.72rem;
+        font-size: 0.78rem;
+    }
+
+    .gp-bell-pill {
+        width: 2.25rem;
+        height: 2.25rem;
+    }
+
+    .gp-feature-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.75rem;
+    }
+
+    .gp-feature-card {
+        padding: 0.95rem;
+        border-radius: 18px;
+        gap: 0.75rem;
+    }
+
+    .gp-feature-card .gp-icon-circle {
+        width: 2.55rem;
+        height: 2.55rem;
+        font-size: 1.1rem;
+    }
+
+    .gp-feature-card strong {
+        font-size: 0.92rem;
+    }
+
+    .gp-feature-card span {
+        font-size: 0.74rem;
+    }
+
+    .gp-stat-pair,
+    .pro-kpi-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.75rem;
+    }
+
+    .gp-stat-card,
+    .pro-kpi-card {
+        padding: 0.95rem;
+        border-radius: 18px;
+        min-height: auto;
+    }
+
+    .gp-stat-card strong,
+    .pro-kpi-card strong {
+        font-size: 1.35rem;
+    }
+
+    .gp-card {
+        padding: 1rem;
+        border-radius: 18px;
+    }
+
+    .gp-chart-box {
+        height: 195px;
+    }
+
+    .gp-podium {
+        gap: 0.45rem;
+        padding: 0.45rem 0 0.85rem;
+    }
+
+    .gp-podium-avatar {
+        width: 3rem;
+        height: 3rem;
+        font-size: 0.95rem;
+    }
+
+    .gp-podium-slot.is-first .gp-podium-avatar {
+        width: 3.55rem;
+        height: 3.55rem;
+    }
+
+    .report-row {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 0.65rem;
+    }
+
+    .report-row > div:last-child {
+        width: 100%;
+        justify-content: flex-start;
+        flex-wrap: wrap;
+    }
+
+    .landing-cta-actions {
+        width: 100%;
+    }
+}
+
+@media (max-width: 420px) {
+    .landing-nav .brand-lockup {
+        font-size: 0.84rem;
+    }
+
+    .landing-nav .brand-lockup .gp-icon-circle {
+        width: 1.85rem !important;
+        height: 1.85rem !important;
+        font-size: 0.85rem !important;
+    }
+
+    .landing-nav .brand-lockup .ms-2 {
+        margin-left: 0.35rem !important;
+    }
+
+    .landing-nav .nav-actions .btn {
+        padding: 0.34rem 0.62rem;
+        font-size: 0.76rem;
+    }
+
+    .hero-actions {
+        grid-template-columns: 1fr;
+    }
+
+    .gp-feature-grid,
+    .gp-stat-pair,
+    .pro-kpi-grid {
+        gap: 0.6rem;
+    }
+}

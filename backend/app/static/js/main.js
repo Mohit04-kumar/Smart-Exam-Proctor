@@ -93,7 +93,9 @@
                 themeInput.value = nextTheme;
             }
             if (button) {
-                button.innerHTML = `<i class="bi bi-circle-half"></i> ${label}`;
+                button.innerHTML = `<i class="bi bi-circle-half"></i> <span class="theme-toggle-label">${label}</span>`;
+                button.setAttribute("aria-label", label);
+                button.setAttribute("title", label);
             }
         });
     }
@@ -274,6 +276,22 @@
         sidebar.addEventListener("focusin", openSidebar);
         sidebar.addEventListener("focusout", () => {
             if (desktopMq.matches) scheduleHide(160);
+        });
+
+        document.addEventListener("click", (event) => {
+            if (!layout.classList.contains("sidebar-open")) return;
+            if (sidebar.contains(event.target) || handle.contains(event.target)) return;
+            layout.classList.remove("sidebar-open");
+            handle.setAttribute("aria-expanded", "false");
+        });
+
+        sidebar.querySelectorAll("a").forEach((link) => {
+            link.addEventListener("click", () => {
+                if (!desktopMq.matches) {
+                    layout.classList.remove("sidebar-open");
+                    handle.setAttribute("aria-expanded", "false");
+                }
+            });
         });
 
         document.addEventListener("keydown", (event) => {
