@@ -6,7 +6,7 @@ import shutil
 from pathlib import Path
 
 from flask import Flask
-from sqlalchemy import text
+from sqlalchemy import func, text
 
 from app.extensions import db
 from app.models import ExamTemplate, User, utc_now
@@ -322,20 +322,29 @@ def _future_schedule_iso(days_ahead: int) -> str:
 
 
 def seed_default_data(app: Flask) -> None:
-    if User.query.filter_by(username=app.config["DEFAULT_ADMIN_USERNAME"]).first() is None:
-        admin = User(
-            username=app.config["DEFAULT_ADMIN_USERNAME"],
-            roll_number=app.config["DEFAULT_ADMIN_USERNAME"],
-            role="admin",
-            full_name="System Administrator",
-            phone_number="",
-            email="admin@example.com",
-            email_verified=True,
-            status="active",
-            created_at=utc_now(),
-        )
-        admin.set_password(app.config["DEFAULT_ADMIN_PASSWORD"])
-        db.session.add(admin)
+    admin_username = (app.config["DEFAULT_ADMIN_USERNAME"] or "mk").strip().lower()
+    admin_password = app.config["DEFAULT_ADMIN_PASSWORD"]
+    existing_admin = User.query.filter(func.lower(User.username) == admin_username, User.role == "admin").first()
+    if existing_admin is None:
+        legacy_admin = User.query.filter(func.lower(User.username) == "admin", User.role == "admin").first()
+        if legacy_admin is not None and admin_username != "admin":
+            legacy_admin.username = admin_username
+            legacy_admin.roll_number = admin_username
+            legacy_admin.set_password(admin_password)
+        else:
+            admin = User(
+                username=admin_username,
+                roll_number=admin_username,
+                role="admin",
+                full_name="System Administrator",
+                phone_number="",
+                email="admin@example.com",
+                email_verified=True,
+                status="active",
+                created_at=utc_now(),
+            )
+            admin.set_password(admin_password)
+            db.session.add(admin)
 
     if User.query.filter_by(username=app.config["DEFAULT_STUDENT_USERNAME"]).first() is None:
         student = User(

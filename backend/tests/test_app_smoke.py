@@ -57,7 +57,7 @@ def test_student_login_and_dashboard():
 def test_admin_dashboard_access():
     app = make_app()
     client = app.test_client()
-    client.post("/login", data={"username": "admin", "password": "admin-secure-proctor-fallback-2026", "role": "admin"})
+    client.post("/login", data={"username": "MK", "password": "10816", "role": "admin"})
     response = client.get("/admin/dashboard")
     assert response.status_code == 200
     assert b"Proctoring Dashboard" in response.data
@@ -86,7 +86,7 @@ def test_admin_can_delete_student_account():
         db.session.commit()
         user_id = user.id
 
-    client.post("/login", data={"username": "admin", "password": "admin-secure-proctor-fallback-2026", "role": "admin"})
+    client.post("/login", data={"username": "MK", "password": "10816", "role": "admin"})
     response = client.post(f"/admin/students/{user_id}/delete", follow_redirects=True)
     assert response.status_code == 200
     assert b"has been deleted" in response.data
@@ -256,7 +256,7 @@ def test_navigation_locked_during_active_exam():
 def test_admin_exam_creation_preserves_correct_answer_and_grades():
     app = make_app()
     client = app.test_client()
-    client.post("/login", data={"username": "admin", "password": "admin-secure-proctor-fallback-2026", "role": "admin"})
+    client.post("/login", data={"username": "MK", "password": "10816", "role": "admin"})
     response = client.post(
         "/admin/exams",
         data={
@@ -375,7 +375,7 @@ def test_admin_can_delete_student_with_exams_and_logs():
         db.session.commit()
         user_id = user.id
 
-    client.post("/login", data={"username": "admin", "password": "admin-secure-proctor-fallback-2026", "role": "admin"})
+    client.post("/login", data={"username": "MK", "password": "10816", "role": "admin"})
     response = client.post(f"/admin/students/{user_id}/delete", follow_redirects=True)
     assert response.status_code == 200
     assert b"has been deleted" in response.data
@@ -421,7 +421,7 @@ def test_snapshots_template_preserves_external_urls():
         )
         db.session.commit()
 
-    client.post("/login", data={"username": "admin", "password": "admin-secure-proctor-fallback-2026", "role": "admin"})
+    client.post("/login", data={"username": "MK", "password": "10816", "role": "admin"})
     response = client.get("/admin/snapshots")
     assert response.status_code == 200
     assert b"https://res.cloudinary.com/demo/image/upload/sample.jpg" in response.data
@@ -607,7 +607,7 @@ def test_admin_student_detail_dossier_route():
         student = User.query.filter_by(username="student").first()
         student_id = student.id
 
-    client.post("/login", data={"username": "admin", "password": "admin-secure-proctor-fallback-2026", "role": "admin"})
+    client.post("/login", data={"username": "MK", "password": "10816", "role": "admin"})
     students_page = client.get("/admin/students")
     assert students_page.status_code == 200
     assert f"/admin/students/{student_id}".encode() in students_page.data

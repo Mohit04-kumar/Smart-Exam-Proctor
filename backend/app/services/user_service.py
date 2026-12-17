@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import Callable, Optional
 
-from sqlalchemy import or_
+from sqlalchemy import func, or_
 
 from app.extensions import db
 from app.models import User, utc_now
@@ -22,9 +22,9 @@ def find_user_by_username_and_role(username: str, role: str = "student") -> Opti
     return User.query.filter(
         User.role == role,
         or_(
-            User.username == identifier,
-            User.email == identifier,
-            User.roll_number == identifier,
+            func.lower(User.username) == identifier,
+            func.lower(User.email) == identifier,
+            func.lower(User.roll_number) == identifier,
         ),
     ).first()
 
@@ -32,7 +32,11 @@ def find_user_by_username_and_role(username: str, role: str = "student") -> Opti
 def find_user_by_identifier(identifier: str) -> Optional[User]:
     identifier = identifier.strip().lower()
     return User.query.filter(
-        or_(User.email == identifier, User.username == identifier, User.roll_number == identifier)
+        or_(
+            func.lower(User.email) == identifier,
+            func.lower(User.username) == identifier,
+            func.lower(User.roll_number) == identifier,
+        )
     ).first()
 
 
