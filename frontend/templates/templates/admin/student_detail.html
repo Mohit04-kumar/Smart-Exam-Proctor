@@ -1,13 +1,13 @@
 {% extends "base.html" %}
-{% block title %}Student #{{ student.id }} — {{ student.full_name }} | Smart Exam Proctor{% endblock %}
+{% block title %}Student #{{ student.id }} — {{ student.full_name }} | TrueProctor{% endblock %}
 
 {% block content %}
 <div class="dashboard-layout pro-dashboard-shell">
     <aside class="sidebar glass-panel">
         <a class="sidebar-brand" href="{{ url_for('admin.dashboard') }}">
-            <i class="bi bi-shield-lock"></i>
+            <img class="tp-brand-logo" src="{{ url_for('static', filename='img/trueproctor-logo.svg') }}" alt="TrueProctor Logo">
             <div>
-                <span class="d-block lh-1">Smart Proctor</span>
+                <span class="d-block lh-1">TrueProctor</span>
                 <small class="text-secondary fw-semibold" style="font-size: 0.72rem;">Admin Node</small>
             </div>
         </a>

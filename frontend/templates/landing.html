@@ -1,12 +1,12 @@
 {% extends "base.html" %}
-{% block title %}Smart Exam Proctor | AI Proctored Examination Platform{% endblock %}
+{% block title %}TrueProctor | AI Proctored Examination Platform{% endblock %}
 {% block body_class %}landing-body{% endblock %}
 
 {% block content %}
 <nav class="landing-nav" id="landingNav">
     <a class="brand-lockup" href="{{ url_for('index') }}">
-        <span class="gp-icon-circle gp-badge-indigo" style="width: 2.35rem; height: 2.35rem; font-size: 1.05rem;"><i class="bi bi-shield-check"></i></span>
-        <span class="ms-2">Smart Exam Proctor</span>
+        <img class="tp-brand-logo" src="{{ url_for('static', filename='img/trueproctor-logo.svg') }}" alt="TrueProctor Logo">
+        <span class="ms-2">TrueProctor</span>
     </a>
     <div class="landing-nav-links">
         <a href="#capabilities">Capabilities</a>
@@ -264,7 +264,7 @@
 </section>
 
 <footer class="landing-footer reveal-item">
-    <a class="brand-lockup" href="{{ url_for('index') }}">Smart Exam Proctor</a>
+    <a class="brand-lockup" href="{{ url_for('index') }}"><img class="tp-brand-logo" src="{{ url_for('static', filename='img/trueproctor-logo.svg') }}" alt="TrueProctor Logo"><span>TrueProctor</span></a>
     <div>
         <a href="#capabilities">Capabilities</a>
         <a href="#pipeline">AI Engine</a>

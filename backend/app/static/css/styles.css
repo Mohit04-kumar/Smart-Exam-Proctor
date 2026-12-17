@@ -5048,10 +5048,12 @@ textarea.mono-input { font-family: ui-monospace, SFMono-Regular, Consolas, monos
         font-size: 0.84rem;
     }
 
-    .landing-nav .brand-lockup .gp-icon-circle {
+    .landing-nav .brand-lockup .gp-icon-circle,
+    .landing-nav .brand-lockup .tp-brand-logo {
         width: 1.85rem !important;
         height: 1.85rem !important;
         font-size: 0.85rem !important;
+        border-radius: 8px;
     }
 
     .landing-nav .brand-lockup .ms-2 {
@@ -5072,4 +5074,30 @@ textarea.mono-input { font-family: ui-monospace, SFMono-Regular, Consolas, monos
     .pro-kpi-grid {
         gap: 0.6rem;
     }
+}
+
+/* TrueProctor Mesh Guardian Brand Mark */
+.tp-brand-logo {
+    width: 2.35rem;
+    height: 2.35rem;
+    border-radius: 10px;
+    object-fit: cover;
+    display: inline-block;
+    flex: 0 0 auto;
+    box-shadow: 0 6px 16px rgba(15, 23, 42, 0.22);
+    transition: transform 200ms var(--ease-out), box-shadow 200ms var(--ease-out);
+}
+
+.landing-footer .tp-brand-logo {
+    width: 1.85rem;
+    height: 1.85rem;
+    border-radius: 8px;
+    margin-right: 0.5rem;
+    vertical-align: middle;
+}
+
+.brand-lockup:hover .tp-brand-logo,
+.sidebar-brand:hover .tp-brand-logo {
+    transform: scale(1.06) rotate(-2deg);
+    box-shadow: 0 10px 22px rgba(99, 102, 241, 0.32);
 }

@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Student Dashboard | Smart Exam Proctor{% endblock %}
+{% block title %}Student Dashboard | TrueProctor{% endblock %}
 
 {% block content %}
 {% set total_exams = exams|length %}
@@ -14,9 +14,9 @@
 <div class="dashboard-layout student-dashboard-clean pro-dashboard-shell">
     <aside class="sidebar glass-panel">
         <a class="sidebar-brand" href="{{ url_for('student.dashboard') }}">
-            <i class="bi bi-shield-check"></i>
+            <img class="tp-brand-logo" src="{{ url_for('static', filename='img/trueproctor-logo.svg') }}" alt="TrueProctor Logo">
             <div>
-                <span class="d-block lh-1">Smart Proctor</span>
+                <span class="d-block lh-1">TrueProctor</span>
                 <small class="text-secondary fw-semibold" style="font-size: 0.72rem;">Candidate Node</small>
             </div>
         </a>

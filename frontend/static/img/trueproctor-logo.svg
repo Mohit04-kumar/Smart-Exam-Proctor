@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none">
+  <defs>
+    <linearGradient id="tpBg" x1="12" y1="8" x2="116" y2="120" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#0F172A"/>
+      <stop offset="1" stop-color="#1E1B4B"/>
+    </linearGradient>
+    <linearGradient id="tpHex" x1="34" y1="24" x2="94" y2="104" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#312E81"/>
+      <stop offset="0.55" stop-color="#4F46E5"/>
+      <stop offset="1" stop-color="#6366F1"/>
+    </linearGradient>
+    <linearGradient id="tpTick" x1="48" y1="54" x2="86" y2="76" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#34D399"/>
+      <stop offset="1" stop-color="#10B981"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Dark slate squircle badge -->
+  <rect x="4" y="4" width="120" height="120" rx="28" fill="url(#tpBg)"/>
+  <rect x="5" y="5" width="118" height="118" rx="27" stroke="rgba(148,163,184,0.22)" stroke-width="2"/>
+
+  <!-- Sky cyan camera viewfinder corner brackets -->
+  <path d="M22 36V25C22 23.34 23.34 22 25 22H36" stroke="#0EA5E9" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M92 22H103C104.66 22 106 23.34 106 25V36" stroke="#0EA5E9" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M22 92V103C22 104.66 23.34 106 25 106H36" stroke="#0EA5E9" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M92 106H103C104.66 106 106 104.66 106 103V92" stroke="#0EA5E9" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- Hexagonal AI guardian crest -->
+  <path d="M64 26L97 45V83L64 102L31 83V45L64 26Z" fill="url(#tpHex)" stroke="#818CF8" stroke-opacity="0.45" stroke-width="2"/>
+
+  <!-- Geometric 3-node AI landmark mesh -->
+  <path d="M64 41L44 74H84L64 41Z" stroke="#38BDF8" stroke-width="3" stroke-linejoin="round"/>
+  <circle cx="64" cy="41" r="4.5" fill="#0F172A" stroke="#38BDF8" stroke-width="2.5"/>
+  <circle cx="44" cy="74" r="4.5" fill="#0F172A" stroke="#38BDF8" stroke-width="2.5"/>
+  <circle cx="84" cy="74" r="4.5" fill="#0F172A" stroke="#38BDF8" stroke-width="2.5"/>
+
+  <!-- Mint green verified checkmark -->
+  <path d="M51 64L60.5 73.5L83 49" stroke="url(#tpTick)" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

@@ -121,7 +121,7 @@ def _register_context(app: Flask) -> None:
     @app.context_processor
     def inject_layout_context() -> dict:
         return {
-            "app_name": "Smart Exam Proctor",
+            "app_name": "TrueProctor",
             "theme": session.get("theme", "light"),
         }
 

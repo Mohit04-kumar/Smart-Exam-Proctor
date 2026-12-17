@@ -1,10 +1,10 @@
 {% extends "base.html" %}
-{% block title %}Snapshots | Smart Exam Proctor{% endblock %}
+{% block title %}Snapshots | TrueProctor{% endblock %}
 
 {% block content %}
 <div class="dashboard-layout">
     <aside class="sidebar glass-panel">
-        <a class="sidebar-brand" href="{{ url_for('admin.dashboard') }}"><i class="bi bi-images"></i><span>Snapshots</span></a>
+        <a class="sidebar-brand" href="{{ url_for('admin.dashboard') }}"><img class="tp-brand-logo" src="{{ url_for('static', filename='img/trueproctor-logo.svg') }}" alt="TrueProctor Logo"><span>TrueProctor</span></a>
         <nav class="sidebar-nav">
             <a href="{{ url_for('admin.dashboard') }}"><i class="bi bi-grid"></i> Overview</a>
             <a href="{{ url_for('admin.students') }}"><i class="bi bi-people"></i> Students</a>
